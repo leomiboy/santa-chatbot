@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>聖誕老公公 (精簡對話版)</title>
+    <title>聖誕老公公 (iOS 修復版)</title>
     <style>
         /* CSS : 針對 iPad 優化 */
         body {
@@ -139,6 +139,9 @@
 <body>
 
 <div class="container">
+    <!-- 🌟 iOS 關鍵修正：實體音訊標籤，設定為靜音與自動播放 -->
+    <audio id="main-audio" playsinline></audio>
+
     <div class="left-panel">
         <div class="santa-wrapper" id="santaWrapper">
             <div class="santa-head">
@@ -165,7 +168,7 @@
     </div>
 
     <div class="right-panel">
-        <h1>🎄 聖誕老公公 (穩定版)</h1>
+        <h1>🎄 聖誕老公公 (iOS 修復版)</h1>
         
         <div class="setup-area" id="setupArea">
             <div class="row">
@@ -230,9 +233,11 @@
     let history = []; 
     let isListening = false;
     let recognition = null;
-    let globalAudio = new Audio(); // 全域音訊物件
+    
+    // 取得 HTML 中的實體 Audio 標籤
+    const mainAudio = document.getElementById('main-audio');
 
-    // 靜音 MP3 Base64
+    // 靜音 MP3
     const SILENT_MP3 = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD//////////////////////////////////////////////////////////////////wAAAP7hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAAMGUAAAABAAABAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
     const YOYO_MESSAGE = `
@@ -246,7 +251,6 @@
     你有沒有甚麼話想對我說呢？
     `;
 
-    // 🌟 更新的 Prompt：嚴格限制 3 句話
     const SYSTEM_PROMPT = `
     Role: 你是「聖誕老公公」。
     Audience: 6歲的男孩「祐祐」。
@@ -274,17 +278,15 @@
         }
     }
 
-    // iOS 卡位函式
-    function playSilent() {
-        if(globalAudio) {
-            globalAudio.pause();
-            globalAudio.src = SILENT_MP3;
-            globalAudio.load(); // 確保重新載入
-            globalAudio.play().catch(e => console.log("Silent play suppressed", e));
-        }
+    // 🌟 iOS 關鍵 1: 在點擊當下，立刻播放靜音並開啟循環
+    // 這樣就算麥克風啟動，這個 Audio Session 依然是被「佔用」的狀態
+    function wakeUpAudio() {
+        mainAudio.src = SILENT_MP3;
+        mainAudio.loop = true; // 開啟循環，防止播完就停止
+        mainAudio.play().catch(e => console.log("Wake up failed", e));
     }
 
-    // 🌟 修正後的播放函式
+    // 🌟 iOS 關鍵 2: 播放真實語音時，切換來源並關閉循環
     async function playEdgeTTS(text) {
         const voice = document.getElementById('voiceSelect').value;
         const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
@@ -294,6 +296,7 @@
             updateStatus("🔊 讀取語音中...", "#8e24aa");
             setSantaState('thinking');
 
+            // 呼叫後端
             const response = await fetch('/api/tts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -305,39 +308,42 @@
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
 
-            // 🌟 強制設定音量並重新載入
-            globalAudio.src = url;
-            globalAudio.volume = 1.0; 
-            globalAudio.load(); 
+            // 切換來源
+            mainAudio.pause();      // 先暫停
+            mainAudio.loop = false; // 關閉靜音循環
+            mainAudio.src = url;    // 填入真聲音
+            mainAudio.load();       // 強制重新載入 (iOS 必備)
+            mainAudio.volume = 1.0; // 確保音量最大
 
-            globalAudio.onplay = () => {
+            mainAudio.onplay = () => {
                 setSantaState('speaking');
                 updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
             };
             
-            globalAudio.onended = () => {
+            mainAudio.onended = () => {
                 setSantaState('idle');
                 resetButton();
             };
 
-            await globalAudio.play();
+            // 播放
+            await mainAudio.play();
 
         } catch (e) {
             console.error("TTS Error:", e);
-            updateStatus("❌ 語音播放失敗 (請檢查iPad靜音開關)", "red");
+            updateStatus("❌ 語音播放失敗", "red");
             setSantaState('idle');
         }
     }
 
     function testVoice() {
-        playSilent();
-        playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？");
+        wakeUpAudio(); // 測試時也要喚醒
+        setTimeout(() => playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？"), 100);
     }
 
     function playYoyoMessage() {
         if (!apiKey) return alert("請先連線設定 API Key！");
         
-        playSilent(); 
+        wakeUpAudio(); // 點擊按鈕時立刻喚醒
         addMessage(YOYO_MESSAGE, 'bot');
         playEdgeTTS(YOYO_MESSAGE);
 
@@ -390,6 +396,8 @@
             history.push({ role: "model", parts: [{ text: botText }] });
 
             addMessage(botText, 'bot');
+            
+            // 這裡不需要 wakeUpAudio，因為在 talkBtn.onclick 已經喚醒並正在 loop 靜音中
             playEdgeTTS(botText); 
 
         } catch (e) {
@@ -410,7 +418,7 @@
         
         recognition.onstart = () => {
             isListening = true;
-            if (globalAudio) { globalAudio.pause(); } 
+            // 這裡不要暫停 mainAudio，讓靜音繼續 Loop，保持 Audio Session 存活
             setSantaState('listening');
             const btn = document.getElementById('talkBtn');
             btn.classList.add("listening");
@@ -444,10 +452,19 @@
         };
     } else { updateStatus("❌ 此瀏覽器不支援語音", "red"); }
 
+    // 🌟 按鈕點擊邏輯修正
     document.getElementById('talkBtn').onclick = function() {
         if (!apiKey) return alert("請先連線！");
-        if (globalAudio) { globalAudio.pause(); } 
-        if (isListening) { recognition.stop(); } else { try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } }
+        
+        // 1. 每次點擊，立刻喚醒 Audio 並讓它 Loop 靜音
+        // 這樣可以確保在語音辨識、AI 思考的這段漫長時間內，瀏覽器不會殺掉音訊權限
+        wakeUpAudio();
+
+        if (isListening) { 
+            recognition.stop(); 
+        } else { 
+            try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } 
+        }
     };
 
     function resetButton() {
@@ -456,6 +473,10 @@
         btn.classList.remove("listening");
         btn.innerText = "🎤 點一下 開始說話";
         if(!document.getElementById('statusBar').innerText.includes("說話")) updateStatus("✅ 準備好了", "green");
+        
+        // 對話結束後，將音訊重置並暫停，避免背景還有靜音在跑
+        mainAudio.pause();
+        mainAudio.loop = false;
     }
 
     async function fetchModels() {
@@ -491,9 +512,7 @@
     }
 
     async function handleInput(text) {
-        // 觸發靜音卡位
-        playSilent();
-
+        // 這裡不需要再 wakeUpAudio，因為點擊按鈕時已經 wakeUp 了，且正在 Loop 中
         updateStatus("🤔 聖誕老公公在想...", "#ab47bc");
         setSantaState('idle'); 
         addMessage(text, 'user');
@@ -502,7 +521,11 @@
 
     function sendText() {
         const t = document.getElementById('userTextInput').value.trim();
-        if(t && apiKey) { handleInput(t); document.getElementById('userTextInput').value = ""; }
+        if(t && apiKey) { 
+            wakeUpAudio(); // 打字送出也要喚醒
+            handleInput(t); 
+            document.getElementById('userTextInput').value = ""; 
+        }
     }
     
     const chatBox = document.getElementById('chat-box');
