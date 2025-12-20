@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>聖誕老公公 (高音質版)</title>
+    <title>聖誕老公公 (大頭像版)</title>
     <style>
         /* CSS : 針對 iPad 優化 */
         body {
@@ -21,7 +21,7 @@
         .container {
             width: 95%;
             height: 95vh;
-            max-width: 960px;
+            max-width: 1024px; /* 稍微加寬容器 */
             background: white;
             border-radius: 24px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.15);
@@ -31,9 +31,9 @@
             box-sizing: border-box;
         }
 
-        /* === 左側：聖誕老公公專屬區 === */
+        /* === 左側：聖誕老公公專屬區 (加寬以容納大頭像) === */
         .left-panel {
-            flex: 0 0 240px;
+            flex: 0 0 320px; /* 從 240px 加寬到 320px */
             background: linear-gradient(180deg, #b2ebf2 0%, #e0f7fa 100%);
             border-right: 4px solid #fff;
             display: flex;
@@ -44,8 +44,8 @@
         }
 
         .santa-label {
-            margin-top: 100px;
-            font-size: 1.2rem;
+            margin-top: 140px; /* 增加間距避免被大鬍子擋住 */
+            font-size: 1.4rem;
             color: #00838f;
             font-weight: bold;
             text-align: center;
@@ -65,7 +65,7 @@
             box-sizing: border-box;
         }
 
-        /* ========== 🎅 3D 聖誕老公公 (帽子修正版) ========== */
+        /* ========== 🎅 3D 聖誕老公公 (兩倍大 + 大鬍子版) ========== */
         .santa-wrapper {
             position: relative;
             width: 140px;
@@ -73,6 +73,9 @@
             z-index: 10;
             perspective: 600px;
             margin-bottom: 20px;
+            /* 🌟 核心修改：放大兩倍 */
+            transform: scale(2.0); 
+            transform-origin: center center;
         }
 
         .santa-head {
@@ -96,7 +99,7 @@
             z-index: 2;
         }
 
-        /* 帽子上移，避免遮擋眼睛 */
+        /* 帽子 */
         .hat-base {
             width: 120px;
             height: 45px;
@@ -129,6 +132,7 @@
             z-index: 4;
         }
 
+        /* 眼睛 */
         .eyes {
             display: flex;
             justify-content: space-between;
@@ -169,26 +173,28 @@
             box-shadow: 0 2px 2px rgba(0,0,0,0.1);
         }
 
+        /* 🌟 核心修改：大鬍子樣式 */
         .beard {
-            width: 120px;
-            height: 80px;
+            width: 150px; /* 比臉還寬 */
+            height: 110px; /* 更長 */
             background: white;
-            border-radius: 0 0 60px 60px;
+            border-radius: 55px; /* 圓潤的橢圓形 */
             position: absolute;
-            top: 70px;
-            left: 10px;
-            z-index: 3;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            top: 45px; /* 往上提，包住臉頰 */
+            left: -5px; /* 稍微往左修正以置中 */
+            z-index: 3; /* 在臉的前面，但在嘴巴後面嗎？不，嘴巴要在裡面 */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
+        /* 嘴巴 */
         .mouth {
-            width: 20px;
+            width: 24px;
             height: 8px;
             background: #5d4037;
-            border-radius: 0 0 10px 10px;
+            border-radius: 0 0 12px 12px;
             position: absolute;
-            top: 20px;
-            left: 50px;
+            top: 35px; /* 在大鬍子裡面的位置 */
+            left: 63px; /* 水平置中 */
             z-index: 4;
             transition: all 0.1s;
             overflow: hidden;
@@ -212,7 +218,13 @@
             0%, 48%, 52%, 100% { transform: scaleY(1); } 
             50% { transform: scaleY(0.1); } 
         }
-        @keyframes talkMouth { from { height: 8px; border-radius: 5px; } to { height: 24px; border-radius: 0 0 24px 24px; } }
+        
+        /* 🌟 核心修改：嘴巴動態幅度加大 */
+        @keyframes talkMouth { 
+            from { height: 8px; border-radius: 5px; } 
+            to { height: 35px; border-radius: 0 0 25px 25px; } /* 張得更大 */
+        }
+        
         @keyframes floatHead { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
         @keyframes happyBounce { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
         
@@ -238,9 +250,9 @@
 
         @media (max-width: 768px) {
             .container { flex-direction: column; }
-            .left-panel { flex: 0 0 150px; border-right: none; border-bottom: 2px solid #eee; width: 100%; }
-            .santa-label { margin-top: 10px; display:inline-block;}
-            .santa-wrapper { margin-bottom: 0; transform: scale(0.8); }
+            .left-panel { flex: 0 0 260px; border-right: none; border-bottom: 2px solid #eee; width: 100%; } /* 手機版也加寬面板 */
+            .santa-label { margin-top: 60px; display:inline-block;}
+            .santa-wrapper { margin-bottom: 0; transform: scale(1.5); } /* 手機版稍微縮小一點避免太滿 */
         }
     </style>
 </head>
@@ -260,6 +272,7 @@
                 </div>
                 <div class="nose"></div>
                 <div class="beard">
+                    <!-- 嘴巴現在放在鬍子裡面 -->
                     <div class="mouth">
                         <div class="tongue"></div>
                     </div>
@@ -289,7 +302,6 @@
 
             <div class="row">
                 <span class="label">3.聲音</span>
-                <!-- 手動列出 Edge-TTS 支援的台灣中文語音 -->
                 <select id="voiceSelect" onchange="testVoice()">
                     <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
                     <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
@@ -339,9 +351,8 @@
     let history = []; 
     let isListening = false;
     let recognition = null;
-    let currentAudio = null; // 用來控制目前的音訊物件
+    let currentAudio = null; 
 
-    // 🎄 祐祐的專屬訊息
     const YOYO_MESSAGE = `
     祐祐你好，我是聖誕老公公！
     Ho Ho Ho! 今年的表現得很好喔！
@@ -364,7 +375,6 @@
     5. 句子盡量短（不超過3句話）。
     `;
 
-    // 🎅 動畫控制
     function setSantaState(state) {
         const wrapper = document.getElementById('santaWrapper');
         if(wrapper) {
@@ -381,18 +391,14 @@
         }
     }
 
-    // ================= 🔊 Edge-TTS 播放器 (iOS 修正版) =================
     async function playEdgeTTS(text) {
-        // 1. 插話邏輯：如果有正在播放的聲音，立刻停止
         if (currentAudio) {
             currentAudio.pause();
             currentAudio = null;
         }
 
-        // 2. 【關鍵修正】在 await 之前立刻建立 Audio 物件，捕捉使用者點擊意圖
-        // 這是解決 iOS Safari "點擊沒反應" 的核心
         const tempAudio = new Audio();
-        currentAudio = tempAudio; // 綁定到全域變數
+        currentAudio = tempAudio;
 
         const voice = document.getElementById('voiceSelect').value;
         const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
@@ -402,17 +408,14 @@
             updateStatus("🔊 讀取語音中...", "#8e24aa");
             setSantaState('thinking');
 
-            // 3. 發送請求 (這時 tempAudio 已經建立好了，瀏覽器視為使用者操作的一部分)
             const response = await fetch(`/api/tts?text=${encodeURIComponent(cleanText)}&voice=${voice}`);
             if (!response.ok) throw new Error("TTS 生成失敗");
             
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
 
-            // 4. 將回傳的聲音填入剛才建立的物件
             tempAudio.src = url;
 
-            // 5. 設定事件
             tempAudio.onplay = () => {
                 setSantaState('speaking');
                 updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
@@ -423,7 +426,6 @@
                 resetButton();
             };
 
-            // 6. 播放
             await tempAudio.play();
 
         } catch (e) {
@@ -437,17 +439,11 @@
         playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？");
     }
 
-    // ================= 專屬功能：播放祐祐的訊息 =================
     function playYoyoMessage() {
         if (!apiKey) return alert("請先連線設定 API Key！");
-        
-        // 1. 先顯示文字
         addMessage(YOYO_MESSAGE, 'bot');
-        
-        // 2. 播放語音 (使用修正後的函式)
         playEdgeTTS(YOYO_MESSAGE);
 
-        // 3. 植入記憶
         history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
         const hiddenInstruction = `
         (系統提示：剛才聖誕老公公已經稱讚了祐祐的職能課表現、塗色寫字進步和洗碗，並送了他遙控跑車。
@@ -456,12 +452,10 @@
         `;
         history.push({ role: "user", parts: [{ text: hiddenInstruction }] });
         
-        // 4. 隱藏按鈕
         const btn = document.getElementById('yoyoBtn');
         if(btn) btn.style.display = 'none';
     }
 
-    // ================= API 連線與對話邏輯 =================
     async function callGemini(text) {
         const model = document.getElementById('modelSelect').value;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -510,7 +504,6 @@
         }
     }
 
-    // ================= STT 語音辨識 =================
     const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechClass) {
         recognition = new SpeechClass();
@@ -520,7 +513,7 @@
         
         recognition.onstart = () => {
             isListening = true;
-            if (currentAudio) { currentAudio.pause(); currentAudio = null; } // 說話時停止播放
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; } 
             setSantaState('listening');
             const btn = document.getElementById('talkBtn');
             btn.classList.add("listening");
@@ -556,7 +549,7 @@
 
     document.getElementById('talkBtn').onclick = function() {
         if (!apiKey) return alert("請先連線！");
-        if (currentAudio) { currentAudio.pause(); } // 停止播放
+        if (currentAudio) { currentAudio.pause(); } 
         if (isListening) { recognition.stop(); } else { try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } }
     };
 
@@ -596,7 +589,7 @@
     function readyToTalk() {
         document.getElementById('setupArea').style.display = "none"; 
         document.getElementById('talkBtn').disabled = false;
-        document.getElementById('yoyoBtn').disabled = false; // 啟用按鈕
+        document.getElementById('yoyoBtn').disabled = false;
         updateStatus("✅ 準備完成！", "#d32f2f");
     }
 
