@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>聖誕老公公 (Edge-TTS 高音質版)</title>
+    <title>聖誕老公公 (高音質版)</title>
     <style>
         /* CSS : 針對 iPad 優化 */
         body {
@@ -65,7 +65,7 @@
             box-sizing: border-box;
         }
 
-        /* ========== 🎅 3D 聖誕老公公 ========== */
+        /* ========== 🎅 3D 聖誕老公公 (帽子修正版) ========== */
         .santa-wrapper {
             position: relative;
             width: 140px;
@@ -96,13 +96,14 @@
             z-index: 2;
         }
 
+        /* 帽子上移，避免遮擋眼睛 */
         .hat-base {
             width: 120px;
             height: 45px;
             background: #d32f2f;
             border-radius: 50px 50px 0 0;
             position: absolute;
-            top: -20px;
+            top: -20px; 
             left: 10px;
             z-index: 5;
         }
@@ -288,7 +289,7 @@
 
             <div class="row">
                 <span class="label">3.聲音</span>
-                <!-- 改為手動對應 Edge-TTS 的聲音 ID -->
+                <!-- 手動列出 Edge-TTS 支援的台灣中文語音 -->
                 <select id="voiceSelect" onchange="testVoice()">
                     <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
                     <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
@@ -340,17 +341,7 @@
     let recognition = null;
     let currentAudio = null; // 用來控制目前的音訊物件
 
-    const SYSTEM_PROMPT = `
-    你現在是「聖誕老公公」。
-    對話對象是6歲的男孩「祐祐」。
-    人設與規則：
-    1. 【絕對禁止】使用表情符號(Emoji)。
-    2. 【絕對禁止】使用動作描述(如 [笑], (揮手))。
-    3. 語氣要慈祥、充滿鼓勵、這一年都有在觀察他。
-    4. 口頭禪是 "Ho Ho Ho"。
-    5. 句子盡量短（不超過3句話）。
-    `;
-
+    // 🎄 祐祐的專屬訊息
     const YOYO_MESSAGE = `
     祐祐你好，我是聖誕老公公！
     Ho Ho Ho! 今年的表現得很好喔！
@@ -362,57 +353,78 @@
     你有沒有甚麼話想對我說呢？
     `;
 
+    const SYSTEM_PROMPT = `
+    Role: 你是「聖誕老公公」。
+    Audience: 6歲的男孩「祐祐」。
+    Rules:
+    1. 【絕對禁止】使用表情符號(Emoji)。
+    2. 【絕對禁止】使用動作描述(如 [笑], (揮手))。
+    3. 語氣慈祥、充滿鼓勵。
+    4. 口頭禪是 "Ho Ho Ho"。
+    5. 句子盡量短（不超過3句話）。
+    `;
+
     // 🎅 動畫控制
     function setSantaState(state) {
         const wrapper = document.getElementById('santaWrapper');
-        wrapper.classList.remove('listening', 'speaking');
-        if (state !== 'idle') {
-            wrapper.classList.add(state);
+        if(wrapper) {
+            wrapper.classList.remove('listening', 'speaking');
+            if (state !== 'idle') wrapper.classList.add(state);
         }
     }
 
     function updateStatus(text, color) {
-        document.getElementById('statusBar').innerText = text;
-        if (color) document.getElementById('statusBar').style.color = color;
+        const el = document.getElementById('statusBar');
+        if(el) {
+            el.innerText = text;
+            if (color) el.style.color = color;
+        }
     }
 
-    // ================= 🔊 新版 TTS 核心 (Python Edge-TTS) =================
+    // ================= 🔊 Edge-TTS 播放器 (iOS 修正版) =================
     async function playEdgeTTS(text) {
-        // 1. 如果有正在播放的聲音，立刻停止 (插話功能)
+        // 1. 插話邏輯：如果有正在播放的聲音，立刻停止
         if (currentAudio) {
             currentAudio.pause();
             currentAudio = null;
         }
+
+        // 2. 【關鍵修正】在 await 之前立刻建立 Audio 物件，捕捉使用者點擊意圖
+        // 這是解決 iOS Safari "點擊沒反應" 的核心
+        const tempAudio = new Audio();
+        currentAudio = tempAudio; // 綁定到全域變數
 
         const voice = document.getElementById('voiceSelect').value;
         const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
         if (!cleanText) return;
 
         try {
-            updateStatus("🔊 生成語音中...", "#8e24aa");
-            setSantaState('thinking'); // 讀取時思考一下
+            updateStatus("🔊 讀取語音中...", "#8e24aa");
+            setSantaState('thinking');
 
-            // 2. 呼叫後端 API
+            // 3. 發送請求 (這時 tempAudio 已經建立好了，瀏覽器視為使用者操作的一部分)
             const response = await fetch(`/api/tts?text=${encodeURIComponent(cleanText)}&voice=${voice}`);
             if (!response.ok) throw new Error("TTS 生成失敗");
             
-            // 3. 取得 Blob 並播放
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
-            currentAudio = new Audio(url);
 
-            // 4. 綁定事件來控制聖誕老公公嘴型
-            currentAudio.onplay = () => {
+            // 4. 將回傳的聲音填入剛才建立的物件
+            tempAudio.src = url;
+
+            // 5. 設定事件
+            tempAudio.onplay = () => {
                 setSantaState('speaking');
                 updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
             };
             
-            currentAudio.onended = () => {
+            tempAudio.onended = () => {
                 setSantaState('idle');
-                resetButton(); // 播放結束，重置按鈕狀態
+                resetButton();
             };
 
-            await currentAudio.play();
+            // 6. 播放
+            await tempAudio.play();
 
         } catch (e) {
             console.error("TTS Error:", e);
@@ -422,11 +434,34 @@
     }
 
     function testVoice() {
-        const text = "Ho Ho Ho! 我是聖誕老公公，這是高音質的聲音喔！";
-        playEdgeTTS(text);
+        playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？");
     }
 
-    // ================= 1. API 連線 =================
+    // ================= 專屬功能：播放祐祐的訊息 =================
+    function playYoyoMessage() {
+        if (!apiKey) return alert("請先連線設定 API Key！");
+        
+        // 1. 先顯示文字
+        addMessage(YOYO_MESSAGE, 'bot');
+        
+        // 2. 播放語音 (使用修正後的函式)
+        playEdgeTTS(YOYO_MESSAGE);
+
+        // 3. 植入記憶
+        history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
+        const hiddenInstruction = `
+        (系統提示：剛才聖誕老公公已經稱讚了祐祐的職能課表現、塗色寫字進步和洗碗，並送了他遙控跑車。
+        接下來請根據祐祐的回應，繼續鼓勵他為了明年「升上小學一年級」做準備，
+        告訴他會變得更厲害，能力會更進步。)
+        `;
+        history.push({ role: "user", parts: [{ text: hiddenInstruction }] });
+        
+        // 4. 隱藏按鈕
+        const btn = document.getElementById('yoyoBtn');
+        if(btn) btn.style.display = 'none';
+    }
+
+    // ================= API 連線與對話邏輯 =================
     async function callGemini(text) {
         const model = document.getElementById('modelSelect').value;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -464,8 +499,6 @@
             history.push({ role: "model", parts: [{ text: botText }] });
 
             addMessage(botText, 'bot');
-            
-            // 使用新的 TTS 播放
             playEdgeTTS(botText);
 
         } catch (e) {
@@ -477,27 +510,7 @@
         }
     }
 
-    // ================= 專屬功能：播放祐祐的訊息 =================
-    function playYoyoMessage() {
-        if (!apiKey) return alert("請先連線！");
-        
-        addMessage(YOYO_MESSAGE, 'bot');
-        
-        // 使用新版 TTS
-        playEdgeTTS(YOYO_MESSAGE);
-
-        history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
-        const hiddenInstruction = `
-        (系統提示：剛才聖誕老公公已經稱讚了祐祐的職能課表現、塗色寫字進步和洗碗，並送了他遙控跑車。
-        接下來請根據祐祐的回應，繼續鼓勵他為了明年「升上小學一年級」做準備，
-        告訴他會變得更厲害，能力會更進步。)
-        `;
-        history.push({ role: "user", parts: [{ text: hiddenInstruction }] });
-        
-        document.getElementById('yoyoBtn').style.display = 'none';
-    }
-
-    // ================= 2. 語音辨識 (STT) =================
+    // ================= STT 語音辨識 =================
     const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechClass) {
         recognition = new SpeechClass();
@@ -507,10 +520,7 @@
         
         recognition.onstart = () => {
             isListening = true;
-            
-            // 開始說話時，停止目前的語音播放
-            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; } // 說話時停止播放
             setSantaState('listening');
             const btn = document.getElementById('talkBtn');
             btn.classList.add("listening");
@@ -520,7 +530,6 @@
         
         recognition.onend = () => {
             isListening = false;
-            // 如果不是因為正在「思考」或「說話」，則回歸 idle
             const status = document.getElementById('statusBar').innerText;
             if (!status.includes("想") && !status.includes("說話")) {
                 resetButton();
@@ -547,10 +556,7 @@
 
     document.getElementById('talkBtn').onclick = function() {
         if (!apiKey) return alert("請先連線！");
-        
-        // iOS 需要這個來初始化 Audio Context (雖然我們現在用 fetch，但保持習慣)
-        if (currentAudio) { currentAudio.pause(); }
-
+        if (currentAudio) { currentAudio.pause(); } // 停止播放
         if (isListening) { recognition.stop(); } else { try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } }
     };
 
@@ -590,7 +596,7 @@
     function readyToTalk() {
         document.getElementById('setupArea').style.display = "none"; 
         document.getElementById('talkBtn').disabled = false;
-        document.getElementById('yoyoBtn').disabled = false;
+        document.getElementById('yoyoBtn').disabled = false; // 啟用按鈕
         updateStatus("✅ 準備完成！", "#d32f2f");
     }
 
