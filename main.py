@@ -6,27 +6,33 @@ import edge_tts
 
 app = Flask(__name__)
 
-# --- TTS API 核心邏輯 ---
-@app.route('/api/tts')
+# --- TTS API 核心邏輯 (升級版：支援 POST) ---
+@app.route('/api/tts', methods=['GET', 'POST'])
 def tts():
-    # 接收參數
-    text = request.args.get('text')
-    voice = request.args.get('voice', 'zh-TW-YunJheNeural') # 預設改為 YunJhe (台灣男聲，適合聖誕老人)
-    rate = request.args.get('rate', '-5%')   # 語速稍微放慢
-    pitch = request.args.get('pitch', '-10Hz') # 音調稍微降低，更像長輩
+    # 1. 優先嘗試從 JSON 或 Form (POST) 獲取資料，最後才找 URL (GET)
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or request.form
+        text = data.get('text')
+        voice = data.get('voice', 'zh-TW-YunJheNeural')
+        rate = data.get('rate', '-5%')
+        pitch = data.get('pitch', '-10Hz')
+    else:
+        text = request.args.get('text')
+        voice = request.args.get('voice', 'zh-TW-YunJheNeural')
+        rate = request.args.get('rate', '-5%')
+        pitch = request.args.get('pitch', '-10Hz')
 
     if not text: return "請提供文字", 400
     
-    # 簡單防呆
-    if len(text) > 500: text = text[:500]
+    # 防止文字過長導致記憶體爆掉，但放寬限制
+    if len(text) > 2000: text = text[:2000]
 
-    print(f"[生成語音] 角色:{voice} | 內容:{text[:10]}...")
+    print(f"[生成語音] 角色:{voice} | 長度:{len(text)}")
 
     try:
         mp3_fp = io.BytesIO()
 
         async def generate():
-            # 使用 communicate 產生音訊
             communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
             async for chunk in communicate.stream():
                 if chunk["type"] == "audio":
@@ -34,7 +40,6 @@ def tts():
 
         asyncio.run(generate())
         
-        # 指針歸零，準備回傳
         mp3_fp.seek(0)
         return send_file(mp3_fp, mimetype="audio/mpeg", download_name="tts.mp3")
 
@@ -42,10 +47,8 @@ def tts():
         print(f"錯誤: {e}")
         return str(e), 500
 
-# --- 服務前端頁面 ---
 @app.route('/')
 def index():
-    # Flask 會去 templates 資料夾找 index.html
     return render_template('index.html')
 
 if __name__ == '__main__':
