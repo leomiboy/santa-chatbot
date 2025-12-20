@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>聖誕老公公 (大頭像版)</title>
+    <title>聖誕老公公 (穩定版)</title>
     <style>
         /* CSS : 針對 iPad 優化 */
         body {
@@ -21,7 +21,7 @@
         .container {
             width: 95%;
             height: 95vh;
-            max-width: 1024px; /* 稍微加寬容器 */
+            max-width: 1024px;
             background: white;
             border-radius: 24px;
             box-shadow: 0 8px 30px rgba(0,0,0,0.15);
@@ -31,9 +31,9 @@
             box-sizing: border-box;
         }
 
-        /* === 左側：聖誕老公公專屬區 (加寬以容納大頭像) === */
+        /* 左側：聖誕老公公 */
         .left-panel {
-            flex: 0 0 320px; /* 從 240px 加寬到 320px */
+            flex: 0 0 320px;
             background: linear-gradient(180deg, #b2ebf2 0%, #e0f7fa 100%);
             border-right: 4px solid #fff;
             display: flex;
@@ -44,7 +44,7 @@
         }
 
         .santa-label {
-            margin-top: 140px; /* 增加間距避免被大鬍子擋住 */
+            margin-top: 140px;
             font-size: 1.4rem;
             color: #00838f;
             font-weight: bold;
@@ -54,7 +54,7 @@
             line-height: 1.5;
         }
 
-        /* === 右側：主要操作區 === */
+        /* 右側：操作區 */
         .right-panel {
             flex: 1;
             padding: 20px;
@@ -65,7 +65,7 @@
             box-sizing: border-box;
         }
 
-        /* ========== 🎅 3D 聖誕老公公 (兩倍大 + 大鬍子版) ========== */
+        /* ========== 🎅 3D 聖誕老公公 (大頭像版) ========== */
         .santa-wrapper {
             position: relative;
             width: 140px;
@@ -73,7 +73,6 @@
             z-index: 10;
             perspective: 600px;
             margin-bottom: 20px;
-            /* 🌟 核心修改：放大兩倍 */
             transform: scale(2.0); 
             transform-origin: center center;
         }
@@ -99,132 +98,36 @@
             z-index: 2;
         }
 
-        /* 帽子 */
-        .hat-base {
-            width: 120px;
-            height: 45px;
-            background: #d32f2f;
-            border-radius: 50px 50px 0 0;
-            position: absolute;
-            top: -20px; 
-            left: 10px;
-            z-index: 5;
-        }
-        .hat-trim {
-            width: 130px;
-            height: 30px;
-            background: white;
-            border-radius: 15px;
-            position: absolute;
-            top: 10px;
-            left: 5px;
-            z-index: 6;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-        .hat-ball {
-            width: 30px;
-            height: 30px;
-            background: white;
-            border-radius: 50%;
-            position: absolute;
-            top: -10px;
-            right: -10px;
-            z-index: 4;
-        }
+        .hat-base { width: 120px; height: 45px; background: #d32f2f; border-radius: 50px 50px 0 0; position: absolute; top: -20px; left: 10px; z-index: 5; }
+        .hat-trim { width: 130px; height: 30px; background: white; border-radius: 15px; position: absolute; top: 10px; left: 5px; z-index: 6; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .hat-ball { width: 30px; height: 30px; background: white; border-radius: 50%; position: absolute; top: -10px; right: -10px; z-index: 4; }
 
-        /* 眼睛 */
-        .eyes {
-            display: flex;
-            justify-content: space-between;
-            width: 50px;
-            position: absolute;
-            top: 55px;
-            left: 35px;
-            z-index: 7;
-        }
-        .eye {
-            width: 12px;
-            height: 12px;
-            background: #222;
-            border-radius: 50%;
-            position: relative;
-            animation: blink 4s infinite; 
-        }
-        .eye::after {
-            content: '';
-            width: 4px;
-            height: 4px;
-            background: white;
-            border-radius: 50%;
-            position: absolute;
-            top: 2px;
-            left: 2px;
-        }
+        .eyes { display: flex; justify-content: space-between; width: 50px; position: absolute; top: 55px; left: 35px; z-index: 7; }
+        .eye { width: 12px; height: 12px; background: #222; border-radius: 50%; position: relative; animation: blink 4s infinite; }
+        .eye::after { content: ''; width: 4px; height: 4px; background: white; border-radius: 50%; position: absolute; top: 2px; left: 2px; }
         
-        .nose {
-            width: 16px;
-            height: 16px;
-            background: #ffab91;
-            border-radius: 50%;
-            position: absolute;
-            top: 65px;
-            left: 52px;
-            z-index: 7;
-            box-shadow: 0 2px 2px rgba(0,0,0,0.1);
-        }
+        .nose { width: 16px; height: 16px; background: #ffab91; border-radius: 50%; position: absolute; top: 65px; left: 52px; z-index: 7; box-shadow: 0 2px 2px rgba(0,0,0,0.1); }
 
-        /* 🌟 核心修改：大鬍子樣式 */
         .beard {
-            width: 150px; /* 比臉還寬 */
-            height: 110px; /* 更長 */
-            background: white;
-            border-radius: 55px; /* 圓潤的橢圓形 */
-            position: absolute;
-            top: 45px; /* 往上提，包住臉頰 */
-            left: -5px; /* 稍微往左修正以置中 */
-            z-index: 3; /* 在臉的前面，但在嘴巴後面嗎？不，嘴巴要在裡面 */
+            width: 150px; height: 110px; background: white; border-radius: 55px;
+            position: absolute; top: 45px; left: -5px; z-index: 3;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
-        /* 嘴巴 */
         .mouth {
-            width: 24px;
-            height: 8px;
-            background: #5d4037;
-            border-radius: 0 0 12px 12px;
-            position: absolute;
-            top: 35px; /* 在大鬍子裡面的位置 */
-            left: 63px; /* 水平置中 */
-            z-index: 4;
-            transition: all 0.1s;
-            overflow: hidden;
+            width: 24px; height: 8px; background: #5d4037; border-radius: 0 0 12px 12px;
+            position: absolute; top: 35px; left: 63px; z-index: 4;
+            transition: all 0.1s; overflow: hidden;
         }
-        .tongue {
-            width: 100%;
-            height: 60%;
-            background: #ef5350;
-            border-radius: 5px 5px 0 0;
-            position: absolute;
-            bottom: -2px;
-        }
+        .tongue { width: 100%; height: 60%; background: #ef5350; border-radius: 5px 5px 0 0; position: absolute; bottom: -2px; }
 
-        /* 動畫 Classes */
         .santa-wrapper.speaking .mouth { animation: talkMouth 0.3s infinite alternate; }
         .santa-wrapper.speaking .santa-head { animation: happyBounce 0.5s infinite alternate; }
         .santa-wrapper.listening .santa-head { transform: rotateZ(10deg) rotateX(10deg); animation: none; }
         .santa-wrapper.listening .eye { transform: scale(1.3); background: #2e7d32; }
 
-        @keyframes blink { 
-            0%, 48%, 52%, 100% { transform: scaleY(1); } 
-            50% { transform: scaleY(0.1); } 
-        }
-        
-        /* 🌟 核心修改：嘴巴動態幅度加大 */
-        @keyframes talkMouth { 
-            from { height: 8px; border-radius: 5px; } 
-            to { height: 35px; border-radius: 0 0 25px 25px; } /* 張得更大 */
-        }
-        
+        @keyframes blink { 0%, 48%, 52%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
+        @keyframes talkMouth { from { height: 8px; border-radius: 5px; } to { height: 35px; border-radius: 0 0 25px 25px; } }
         @keyframes floatHead { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
         @keyframes happyBounce { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
         
@@ -250,9 +153,9 @@
 
         @media (max-width: 768px) {
             .container { flex-direction: column; }
-            .left-panel { flex: 0 0 260px; border-right: none; border-bottom: 2px solid #eee; width: 100%; } /* 手機版也加寬面板 */
+            .left-panel { flex: 0 0 260px; border-right: none; border-bottom: 2px solid #eee; width: 100%; }
             .santa-label { margin-top: 60px; display:inline-block;}
-            .santa-wrapper { margin-bottom: 0; transform: scale(1.5); } /* 手機版稍微縮小一點避免太滿 */
+            .santa-wrapper { margin-bottom: 0; transform: scale(1.5); }
         }
     </style>
 </head>
@@ -272,7 +175,6 @@
                 </div>
                 <div class="nose"></div>
                 <div class="beard">
-                    <!-- 嘴巴現在放在鬍子裡面 -->
                     <div class="mouth">
                         <div class="tongue"></div>
                     </div>
@@ -286,7 +188,7 @@
     </div>
 
     <div class="right-panel">
-        <h1>🎄 聖誕老公公 (高音質版)</h1>
+        <h1>🎄 聖誕老公公 (穩定版)</h1>
         
         <div class="setup-area" id="setupArea">
             <div class="row">
@@ -351,7 +253,10 @@
     let history = []; 
     let isListening = false;
     let recognition = null;
-    let currentAudio = null; 
+    let globalAudio = new Audio(); // 🌟 單一全域音訊物件 (iOS 關鍵)
+
+    // 一小段無聲 MP3 (用來佔據音訊通道)
+    const SILENT_MP3 = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD//////////////////////////////////////////////////////////////////wAAAP7hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAAMGUAAAABAAABAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
     const YOYO_MESSAGE = `
     祐祐你好，我是聖誕老公公！
@@ -391,15 +296,16 @@
         }
     }
 
-    async function playEdgeTTS(text) {
-        if (currentAudio) {
-            currentAudio.pause();
-            currentAudio = null;
+    // 🌟 iOS 關鍵函式：播放靜音來「卡位」
+    function playSilent() {
+        if(globalAudio) {
+            globalAudio.pause(); // 先停止當前可能在播的
+            globalAudio.src = SILENT_MP3;
+            globalAudio.play().catch(e => console.log("Silent play suppressed (normal on start)", e));
         }
+    }
 
-        const tempAudio = new Audio();
-        currentAudio = tempAudio;
-
+    async function playEdgeTTS(text) {
         const voice = document.getElementById('voiceSelect').value;
         const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
         if (!cleanText) return;
@@ -408,25 +314,32 @@
             updateStatus("🔊 讀取語音中...", "#8e24aa");
             setSantaState('thinking');
 
-            const response = await fetch(`/api/tts?text=${encodeURIComponent(cleanText)}&voice=${voice}`);
-            if (!response.ok) throw new Error("TTS 生成失敗");
+            // 🌟 改用 POST 請求 (解決長文字問題)
+            const response = await fetch('/api/tts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: cleanText, voice: voice })
+            });
+
+            if (!response.ok) throw new Error("TTS 生成失敗 (Backend Error)");
             
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
 
-            tempAudio.src = url;
+            // 🌟 替換全域 Audio 的來源 (這時候 iOS 認為它還在播放中)
+            globalAudio.src = url;
 
-            tempAudio.onplay = () => {
+            globalAudio.onplay = () => {
                 setSantaState('speaking');
                 updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
             };
             
-            tempAudio.onended = () => {
+            globalAudio.onended = () => {
                 setSantaState('idle');
                 resetButton();
             };
 
-            await tempAudio.play();
+            await globalAudio.play();
 
         } catch (e) {
             console.error("TTS Error:", e);
@@ -436,11 +349,14 @@
     }
 
     function testVoice() {
+        playSilent(); // 測試時也先卡位
         playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？");
     }
 
     function playYoyoMessage() {
         if (!apiKey) return alert("請先連線設定 API Key！");
+        
+        playSilent(); // 🌟 關鍵：點擊按鈕瞬間卡位
         addMessage(YOYO_MESSAGE, 'bot');
         playEdgeTTS(YOYO_MESSAGE);
 
@@ -493,7 +409,7 @@
             history.push({ role: "model", parts: [{ text: botText }] });
 
             addMessage(botText, 'bot');
-            playEdgeTTS(botText);
+            playEdgeTTS(botText); // 這裡不用 call playSilent，因為在 handleInput 已經呼叫過了
 
         } catch (e) {
             console.error(e);
@@ -513,7 +429,7 @@
         
         recognition.onstart = () => {
             isListening = true;
-            if (currentAudio) { currentAudio.pause(); currentAudio = null; } 
+            if (globalAudio) { globalAudio.pause(); } 
             setSantaState('listening');
             const btn = document.getElementById('talkBtn');
             btn.classList.add("listening");
@@ -549,7 +465,7 @@
 
     document.getElementById('talkBtn').onclick = function() {
         if (!apiKey) return alert("請先連線！");
-        if (currentAudio) { currentAudio.pause(); } 
+        if (globalAudio) { globalAudio.pause(); } 
         if (isListening) { recognition.stop(); } else { try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } }
     };
 
@@ -594,6 +510,9 @@
     }
 
     async function handleInput(text) {
+        // 🌟 關鍵：使用者觸發輸入時，立刻播放靜音佔位
+        playSilent();
+
         updateStatus("🤔 聖誕老公公在想...", "#ab47bc");
         setSantaState('idle'); 
         addMessage(text, 'user');
