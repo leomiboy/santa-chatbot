@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>聖誕老公公 (穩定版)</title>
+    <title>聖誕老公公 (精簡對話版)</title>
     <style>
         /* CSS : 針對 iPad 優化 */
         body {
@@ -31,7 +31,7 @@
             box-sizing: border-box;
         }
 
-        /* 左側：聖誕老公公 */
+        /* 左側面板 */
         .left-panel {
             flex: 0 0 320px;
             background: linear-gradient(180deg, #b2ebf2 0%, #e0f7fa 100%);
@@ -54,7 +54,7 @@
             line-height: 1.5;
         }
 
-        /* 右側：操作區 */
+        /* 右側面板 */
         .right-panel {
             flex: 1;
             padding: 20px;
@@ -65,7 +65,7 @@
             box-sizing: border-box;
         }
 
-        /* ========== 🎅 3D 聖誕老公公 (大頭像版) ========== */
+        /* ========== 🎅 3D 聖誕老公公 (大頭像) ========== */
         .santa-wrapper {
             position: relative;
             width: 140px;
@@ -86,39 +86,16 @@
             animation: floatHead 3s ease-in-out infinite;
         }
 
-        .face {
-            width: 110px;
-            height: 100px;
-            background: #ffccbc;
-            border-radius: 45px;
-            position: absolute;
-            left: 15px;
-            top: 25px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            z-index: 2;
-        }
-
+        .face { width: 110px; height: 100px; background: #ffccbc; border-radius: 45px; position: absolute; left: 15px; top: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 2; }
         .hat-base { width: 120px; height: 45px; background: #d32f2f; border-radius: 50px 50px 0 0; position: absolute; top: -20px; left: 10px; z-index: 5; }
         .hat-trim { width: 130px; height: 30px; background: white; border-radius: 15px; position: absolute; top: 10px; left: 5px; z-index: 6; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .hat-ball { width: 30px; height: 30px; background: white; border-radius: 50%; position: absolute; top: -10px; right: -10px; z-index: 4; }
-
         .eyes { display: flex; justify-content: space-between; width: 50px; position: absolute; top: 55px; left: 35px; z-index: 7; }
         .eye { width: 12px; height: 12px; background: #222; border-radius: 50%; position: relative; animation: blink 4s infinite; }
         .eye::after { content: ''; width: 4px; height: 4px; background: white; border-radius: 50%; position: absolute; top: 2px; left: 2px; }
-        
         .nose { width: 16px; height: 16px; background: #ffab91; border-radius: 50%; position: absolute; top: 65px; left: 52px; z-index: 7; box-shadow: 0 2px 2px rgba(0,0,0,0.1); }
-
-        .beard {
-            width: 150px; height: 110px; background: white; border-radius: 55px;
-            position: absolute; top: 45px; left: -5px; z-index: 3;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-
-        .mouth {
-            width: 24px; height: 8px; background: #5d4037; border-radius: 0 0 12px 12px;
-            position: absolute; top: 35px; left: 63px; z-index: 4;
-            transition: all 0.1s; overflow: hidden;
-        }
+        .beard { width: 150px; height: 110px; background: white; border-radius: 55px; position: absolute; top: 45px; left: -5px; z-index: 3; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .mouth { width: 24px; height: 8px; background: #5d4037; border-radius: 0 0 12px 12px; position: absolute; top: 35px; left: 63px; z-index: 4; transition: all 0.1s; overflow: hidden; }
         .tongue { width: 100%; height: 60%; background: #ef5350; border-radius: 5px 5px 0 0; position: absolute; bottom: -2px; }
 
         .santa-wrapper.speaking .mouth { animation: talkMouth 0.3s infinite alternate; }
@@ -253,9 +230,9 @@
     let history = []; 
     let isListening = false;
     let recognition = null;
-    let globalAudio = new Audio(); // 🌟 單一全域音訊物件 (iOS 關鍵)
+    let globalAudio = new Audio(); // 全域音訊物件
 
-    // 一小段無聲 MP3 (用來佔據音訊通道)
+    // 靜音 MP3 Base64
     const SILENT_MP3 = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD//////////////////////////////////////////////////////////////////wAAAP7hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAAMGUAAAABAAABAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
     const YOYO_MESSAGE = `
@@ -269,15 +246,16 @@
     你有沒有甚麼話想對我說呢？
     `;
 
+    // 🌟 更新的 Prompt：嚴格限制 3 句話
     const SYSTEM_PROMPT = `
     Role: 你是「聖誕老公公」。
     Audience: 6歲的男孩「祐祐」。
     Rules:
-    1. 【絕對禁止】使用表情符號(Emoji)。
-    2. 【絕對禁止】使用動作描述(如 [笑], (揮手))。
-    3. 語氣慈祥、充滿鼓勵。
-    4. 口頭禪是 "Ho Ho Ho"。
-    5. 句子盡量短（不超過3句話）。
+    1. 【嚴格限制】回答長度不可超過 3 句話，這是最重要的規則。
+    2. 【絕對禁止】使用表情符號(Emoji)。
+    3. 【絕對禁止】使用動作描述(如 [笑], (揮手))。
+    4. 語氣慈祥、充滿鼓勵。
+    5. 口頭禪是 "Ho Ho Ho"。
     `;
 
     function setSantaState(state) {
@@ -296,15 +274,17 @@
         }
     }
 
-    // 🌟 iOS 關鍵函式：播放靜音來「卡位」
+    // iOS 卡位函式
     function playSilent() {
         if(globalAudio) {
-            globalAudio.pause(); // 先停止當前可能在播的
+            globalAudio.pause();
             globalAudio.src = SILENT_MP3;
-            globalAudio.play().catch(e => console.log("Silent play suppressed (normal on start)", e));
+            globalAudio.load(); // 確保重新載入
+            globalAudio.play().catch(e => console.log("Silent play suppressed", e));
         }
     }
 
+    // 🌟 修正後的播放函式
     async function playEdgeTTS(text) {
         const voice = document.getElementById('voiceSelect').value;
         const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
@@ -314,7 +294,6 @@
             updateStatus("🔊 讀取語音中...", "#8e24aa");
             setSantaState('thinking');
 
-            // 🌟 改用 POST 請求 (解決長文字問題)
             const response = await fetch('/api/tts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -326,8 +305,10 @@
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
 
-            // 🌟 替換全域 Audio 的來源 (這時候 iOS 認為它還在播放中)
+            // 🌟 強制設定音量並重新載入
             globalAudio.src = url;
+            globalAudio.volume = 1.0; 
+            globalAudio.load(); 
 
             globalAudio.onplay = () => {
                 setSantaState('speaking');
@@ -343,28 +324,28 @@
 
         } catch (e) {
             console.error("TTS Error:", e);
-            updateStatus("❌ 語音播放失敗", "red");
+            updateStatus("❌ 語音播放失敗 (請檢查iPad靜音開關)", "red");
             setSantaState('idle');
         }
     }
 
     function testVoice() {
-        playSilent(); // 測試時也先卡位
+        playSilent();
         playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？");
     }
 
     function playYoyoMessage() {
         if (!apiKey) return alert("請先連線設定 API Key！");
         
-        playSilent(); // 🌟 關鍵：點擊按鈕瞬間卡位
+        playSilent(); 
         addMessage(YOYO_MESSAGE, 'bot');
         playEdgeTTS(YOYO_MESSAGE);
 
         history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
         const hiddenInstruction = `
-        (系統提示：剛才聖誕老公公已經稱讚了祐祐的職能課表現、塗色寫字進步和洗碗，並送了他遙控跑車。
-        接下來請根據祐祐的回應，繼續鼓勵他為了明年「升上小學一年級」做準備，
-        告訴他會變得更厲害，能力會更進步。)
+        (系統提示：剛才聖誕老公公已經稱讚了祐祐，並送了他遙控跑車。
+        接下來請根據祐祐的回應，繼續鼓勵他為了明年「升上小學一年級」做準備。
+        【重要】你的回應不能超過 3 句話。)
         `;
         history.push({ role: "user", parts: [{ text: hiddenInstruction }] });
         
@@ -409,7 +390,7 @@
             history.push({ role: "model", parts: [{ text: botText }] });
 
             addMessage(botText, 'bot');
-            playEdgeTTS(botText); // 這裡不用 call playSilent，因為在 handleInput 已經呼叫過了
+            playEdgeTTS(botText); 
 
         } catch (e) {
             console.error(e);
@@ -510,7 +491,7 @@
     }
 
     async function handleInput(text) {
-        // 🌟 關鍵：使用者觸發輸入時，立刻播放靜音佔位
+        // 觸發靜音卡位
         playSilent();
 
         updateStatus("🤔 聖誕老公公在想...", "#ab47bc");
