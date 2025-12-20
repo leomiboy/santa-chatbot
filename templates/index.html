@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>聖誕老公公 (Edge-TTS 高音質版)</title>
+    <style>
+        /* CSS : 針對 iPad 優化 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+            background-color: #e0f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            width: 95%;
+            height: 95vh;
+            max-width: 960px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: row; 
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* === 左側：聖誕老公公專屬區 === */
+        .left-panel {
+            flex: 0 0 240px;
+            background: linear-gradient(180deg, #b2ebf2 0%, #e0f7fa 100%);
+            border-right: 4px solid #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .santa-label {
+            margin-top: 100px;
+            font-size: 1.2rem;
+            color: #00838f;
+            font-weight: bold;
+            text-align: center;
+            opacity: 0.8;
+            padding: 0 10px;
+            line-height: 1.5;
+        }
+
+        /* === 右側：主要操作區 === */
+        .right-panel {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        /* ========== 🎅 3D 聖誕老公公 ========== */
+        .santa-wrapper {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            z-index: 10;
+            perspective: 600px;
+            margin-bottom: 20px;
+        }
+
+        .santa-head {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+            animation: floatHead 3s ease-in-out infinite;
+        }
+
+        .face {
+            width: 110px;
+            height: 100px;
+            background: #ffccbc;
+            border-radius: 45px;
+            position: absolute;
+            left: 15px;
+            top: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            z-index: 2;
+        }
+
+        .hat-base {
+            width: 120px;
+            height: 45px;
+            background: #d32f2f;
+            border-radius: 50px 50px 0 0;
+            position: absolute;
+            top: -20px;
+            left: 10px;
+            z-index: 5;
+        }
+        .hat-trim {
+            width: 130px;
+            height: 30px;
+            background: white;
+            border-radius: 15px;
+            position: absolute;
+            top: 10px;
+            left: 5px;
+            z-index: 6;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .hat-ball {
+            width: 30px;
+            height: 30px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            z-index: 4;
+        }
+
+        .eyes {
+            display: flex;
+            justify-content: space-between;
+            width: 50px;
+            position: absolute;
+            top: 55px;
+            left: 35px;
+            z-index: 7;
+        }
+        .eye {
+            width: 12px;
+            height: 12px;
+            background: #222;
+            border-radius: 50%;
+            position: relative;
+            animation: blink 4s infinite; 
+        }
+        .eye::after {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+        }
+        
+        .nose {
+            width: 16px;
+            height: 16px;
+            background: #ffab91;
+            border-radius: 50%;
+            position: absolute;
+            top: 65px;
+            left: 52px;
+            z-index: 7;
+            box-shadow: 0 2px 2px rgba(0,0,0,0.1);
+        }
+
+        .beard {
+            width: 120px;
+            height: 80px;
+            background: white;
+            border-radius: 0 0 60px 60px;
+            position: absolute;
+            top: 70px;
+            left: 10px;
+            z-index: 3;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .mouth {
+            width: 20px;
+            height: 8px;
+            background: #5d4037;
+            border-radius: 0 0 10px 10px;
+            position: absolute;
+            top: 20px;
+            left: 50px;
+            z-index: 4;
+            transition: all 0.1s;
+            overflow: hidden;
+        }
+        .tongue {
+            width: 100%;
+            height: 60%;
+            background: #ef5350;
+            border-radius: 5px 5px 0 0;
+            position: absolute;
+            bottom: -2px;
+        }
+
+        /* 動畫 Classes */
+        .santa-wrapper.speaking .mouth { animation: talkMouth 0.3s infinite alternate; }
+        .santa-wrapper.speaking .santa-head { animation: happyBounce 0.5s infinite alternate; }
+        .santa-wrapper.listening .santa-head { transform: rotateZ(10deg) rotateX(10deg); animation: none; }
+        .santa-wrapper.listening .eye { transform: scale(1.3); background: #2e7d32; }
+
+        @keyframes blink { 
+            0%, 48%, 52%, 100% { transform: scaleY(1); } 
+            50% { transform: scaleY(0.1); } 
+        }
+        @keyframes talkMouth { from { height: 8px; border-radius: 5px; } to { height: 24px; border-radius: 0 0 24px 24px; } }
+        @keyframes floatHead { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+        @keyframes happyBounce { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
+        
+        h1 { text-align: center; color: #d32f2f; margin: 0 0 10px 0; font-size: 1.4rem; }
+        .special-msg-btn { width: 100%; padding: 12px; background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%); color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; margin-bottom: 10px; box-shadow: 0 4px 0 #1b5e20; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .special-msg-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1b5e20; }
+        .setup-area { background: #fff3e0; padding: 10px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #ffe0b2; }
+        .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+        .label { font-size: 14px; color: #666; width: 50px; font-weight: bold;}
+        input, select { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; background: white; appearance: none; }
+        button.std-btn { padding: 10px 15px; background: #ab47bc; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; white-space: nowrap; }
+        .test-voice-btn { background: #5e35b1; padding: 10px 15px; color:white; border:none; border-radius:8px; font-weight:bold;}
+        .status-bar { text-align: center; font-size: 14px; color: #555; padding: 6px; background: #f5f5f5; border-radius: 8px; margin-bottom: 8px; font-weight:bold; }
+        .chat-box { flex: 1; overflow-y: auto; border: 1px solid #f0f0f0; border-radius: 12px; padding: 15px; margin-bottom: 8px; background: #fafafa; -webkit-overflow-scrolling: touch; }
+        .message { margin: 8px 0; padding: 12px 16px; border-radius: 18px; max-width: 90%; line-height: 1.6; font-size: 18px; }
+        .bot { background: white; border: 2px solid #ffccbc; color: #333; align-self: flex-start; margin-right: auto; border-bottom-left-radius: 2px;}
+        .user { background: #ff7043; color: white; align-self: flex-end; margin-left: auto; border-bottom-right-radius: 2px;}
+        .controls-row { display: flex; gap: 8px; margin-top: 5px; }
+        .mem-btn { flex: 1; background: #29b6f6; color: white; padding: 10px; border-radius: 10px; text-align: center; font-size: 14px; border:none; cursor: pointer;}
+        .talk-btn { width: 100%; padding: 20px; font-size: 22px; border: none; border-radius: 16px; background-color: #ec407a; color: white; font-weight: bold; box-shadow: 0 5px 0 #c2185b; margin-top: 8px; transition: all 0.1s; }
+        .talk-btn:active { transform: translateY(4px); box-shadow: none; }
+        .listening { background-color: #66bb6a; box-shadow: 0 5px 0 #388e3c; }
+
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+            .left-panel { flex: 0 0 150px; border-right: none; border-bottom: 2px solid #eee; width: 100%; }
+            .santa-label { margin-top: 10px; display:inline-block;}
+            .santa-wrapper { margin-bottom: 0; transform: scale(0.8); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="left-panel">
+        <div class="santa-wrapper" id="santaWrapper">
+            <div class="santa-head">
+                <div class="hat-base"></div>
+                <div class="hat-trim"></div>
+                <div class="hat-ball"></div>
+                <div class="face"></div>
+                <div class="eyes">
+                    <div class="eye left"></div>
+                    <div class="eye right"></div>
+                </div>
+                <div class="nose"></div>
+                <div class="beard">
+                    <div class="mouth">
+                        <div class="tongue"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="santa-label">
+            Ho Ho Ho!<br>
+            我是聖誕老公公 🎅
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <h1>🎄 聖誕老公公 (高音質版)</h1>
+        
+        <div class="setup-area" id="setupArea">
+            <div class="row">
+                <span class="label">1.設定</span>
+                <input type="password" id="apiKeyInput" placeholder="請貼上 API Key">
+                <button class="std-btn" id="loadBtn" onclick="fetchModels()">連線</button>
+            </div>
+            
+            <div class="row" id="modelRow" style="display:none;">
+                <span class="label">2.模型</span>
+                <select id="modelSelect"></select>
+            </div>
+
+            <div class="row">
+                <span class="label">3.聲音</span>
+                <!-- 改為手動對應 Edge-TTS 的聲音 ID -->
+                <select id="voiceSelect" onchange="testVoice()">
+                    <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
+                    <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
+                    <option value="zh-TW-YunXiNeural">雲希 (男聲 - 輕快)</option>
+                </select>
+                <button class="test-voice-btn" onclick="testVoice()">試聽</button>
+            </div>
+            
+            <div class="row" id="confirmRow" style="display:none; justify-content:center;">
+                 <button class="std-btn" onclick="readyToTalk()" style="width:100%; background:#d81b60;">✅ 設定完成，準備聊天！</button>
+            </div>
+        </div>
+        
+        <div class="status-bar" id="statusBar">請先輸入 Key...</div>
+
+        <div id="chat-box" class="chat-box">
+            <div class="message bot">
+                Ho Ho Ho! 祐祐你好！🎄<br>
+                我是聖誕老公公！我現在的聲音超級清楚喔！
+            </div>
+        </div>
+
+        <button id="yoyoBtn" class="special-msg-btn" onclick="playYoyoMessage()" disabled>
+            🎁 聖誕老公公想跟祐祐說...
+        </button>
+
+        <div class="controls-row">
+            <button onclick="location.reload()" class="mem-btn" style="background:#ff9800;">🔄 重整</button>
+            <button onclick="downloadMemory()" class="mem-btn" style="background:#42a5f5;">💾 存檔</button>
+            <label class="mem-btn" style="background:#66bb6a;">
+                📂 讀檔
+                <input type="file" id="fileInput" onchange="loadMemory()" style="display: none;">
+            </label>
+        </div>
+        
+        <div class="controls-row">
+             <input type="text" id="userTextInput" placeholder="打字也可以..." style="flex:1;">
+             <button class="std-btn" onclick="sendText()" style="background:#ef5350;">送出</button>
+        </div>
+
+        <button id="talkBtn" class="talk-btn" disabled>🎤 點一下 開始說話</button>
+    </div>
+</div>
+
+<script>
+    let apiKey = "";
+    let history = []; 
+    let isListening = false;
+    let recognition = null;
+    let currentAudio = null; // 用來控制目前的音訊物件
+
+    const SYSTEM_PROMPT = `
+    你現在是「聖誕老公公」。
+    對話對象是6歲的男孩「祐祐」。
+    人設與規則：
+    1. 【絕對禁止】使用表情符號(Emoji)。
+    2. 【絕對禁止】使用動作描述(如 [笑], (揮手))。
+    3. 語氣要慈祥、充滿鼓勵、這一年都有在觀察他。
+    4. 口頭禪是 "Ho Ho Ho"。
+    5. 句子盡量短（不超過3句話）。
+    `;
+
+    const YOYO_MESSAGE = `
+    祐祐你好，我是聖誕老公公！
+    Ho Ho Ho! 今年的表現得很好喔！
+    我都有在看，你今年轉到新的職能教室，克服了新老師的壓力，在職能課的表現很棒。
+    還有，你寫作業也跟爸爸學會了很多有效率的技巧，現在塗顏色，寫字，甚至是找圖案的功力都比以前進步好多！
+    另外，我也發現你學會了自己洗碗，真的長大了！
+    所以今年我要如你所願，送你一台紅黃色都有的超酷遙控跑車，我知道這是你最想要的！你的爸爸都有跟我說喔！
+    記得，接下來的一年你也要好好努力，後面要升上小學一年級了，要學會更多事情了，我都會在一旁關心你喔！
+    你有沒有甚麼話想對我說呢？
+    `;
+
+    // 🎅 動畫控制
+    function setSantaState(state) {
+        const wrapper = document.getElementById('santaWrapper');
+        wrapper.classList.remove('listening', 'speaking');
+        if (state !== 'idle') {
+            wrapper.classList.add(state);
+        }
+    }
+
+    function updateStatus(text, color) {
+        document.getElementById('statusBar').innerText = text;
+        if (color) document.getElementById('statusBar').style.color = color;
+    }
+
+    // ================= 🔊 新版 TTS 核心 (Python Edge-TTS) =================
+    async function playEdgeTTS(text) {
+        // 1. 如果有正在播放的聲音，立刻停止 (插話功能)
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+
+        const voice = document.getElementById('voiceSelect').value;
+        const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
+        if (!cleanText) return;
+
+        try {
+            updateStatus("🔊 生成語音中...", "#8e24aa");
+            setSantaState('thinking'); // 讀取時思考一下
+
+            // 2. 呼叫後端 API
+            const response = await fetch(`/api/tts?text=${encodeURIComponent(cleanText)}&voice=${voice}`);
+            if (!response.ok) throw new Error("TTS 生成失敗");
+            
+            // 3. 取得 Blob 並播放
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            currentAudio = new Audio(url);
+
+            // 4. 綁定事件來控制聖誕老公公嘴型
+            currentAudio.onplay = () => {
+                setSantaState('speaking');
+                updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
+            };
+            
+            currentAudio.onended = () => {
+                setSantaState('idle');
+                resetButton(); // 播放結束，重置按鈕狀態
+            };
+
+            await currentAudio.play();
+
+        } catch (e) {
+            console.error("TTS Error:", e);
+            updateStatus("❌ 語音播放失敗", "red");
+            setSantaState('idle');
+        }
+    }
+
+    function testVoice() {
+        const text = "Ho Ho Ho! 我是聖誕老公公，這是高音質的聲音喔！";
+        playEdgeTTS(text);
+    }
+
+    // ================= 1. API 連線 =================
+    async function callGemini(text) {
+        const model = document.getElementById('modelSelect').value;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        
+        const contents = [
+            { role: "user", parts: [{ text: SYSTEM_PROMPT }] },
+            ...history,
+            { role: "user", parts: [{ text: text }] }
+        ];
+
+        try {
+            setSantaState('idle'); 
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: contents })
+            });
+
+            if (res.status === 429) throw new Error("講太快囉，休息一下！(429)");
+            if (res.status >= 500) throw new Error("Google 伺服器忙碌中");
+            
+            const data = await res.json();
+
+            if (!data.candidates || data.candidates.length === 0) {
+                if (data.promptFeedback && data.promptFeedback.blockReason) {
+                    throw new Error(`話題被過濾 (${data.promptFeedback.blockReason})`);
+                }
+                throw new Error("聖誕老公公不知道怎麼回答");
+            }
+            
+            let botText = data.candidates[0].content.parts[0].text;
+            botText = botText.replace(/[\u{1F600}-\u{1F64F}\u{2600}-\u{26FF}]/gu, '').replace(/[\[\(].*?[\]\)]/g, "");
+
+            history.push({ role: "user", parts: [{ text: text }] });
+            history.push({ role: "model", parts: [{ text: botText }] });
+
+            addMessage(botText, 'bot');
+            
+            // 使用新的 TTS 播放
+            playEdgeTTS(botText);
+
+        } catch (e) {
+            console.error(e);
+            updateStatus("❌ " + e.message, "red");
+            addMessage("❌ (系統) " + e.message, 'bot');
+            resetButton();
+            setSantaState('idle');
+        }
+    }
+
+    // ================= 專屬功能：播放祐祐的訊息 =================
+    function playYoyoMessage() {
+        if (!apiKey) return alert("請先連線！");
+        
+        addMessage(YOYO_MESSAGE, 'bot');
+        
+        // 使用新版 TTS
+        playEdgeTTS(YOYO_MESSAGE);
+
+        history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
+        const hiddenInstruction = `
+        (系統提示：剛才聖誕老公公已經稱讚了祐祐的職能課表現、塗色寫字進步和洗碗，並送了他遙控跑車。
+        接下來請根據祐祐的回應，繼續鼓勵他為了明年「升上小學一年級」做準備，
+        告訴他會變得更厲害，能力會更進步。)
+        `;
+        history.push({ role: "user", parts: [{ text: hiddenInstruction }] });
+        
+        document.getElementById('yoyoBtn').style.display = 'none';
+    }
+
+    // ================= 2. 語音辨識 (STT) =================
+    const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechClass) {
+        recognition = new SpeechClass();
+        recognition.lang = 'zh-TW';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        
+        recognition.onstart = () => {
+            isListening = true;
+            
+            // 開始說話時，停止目前的語音播放
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
+            setSantaState('listening');
+            const btn = document.getElementById('talkBtn');
+            btn.classList.add("listening");
+            btn.innerText = "👂 聖誕老公公在聽了... (講完自動停)";
+            updateStatus("👂 聆聽中...", "#66bb6a");
+        };
+        
+        recognition.onend = () => {
+            isListening = false;
+            // 如果不是因為正在「思考」或「說話」，則回歸 idle
+            const status = document.getElementById('statusBar').innerText;
+            if (!status.includes("想") && !status.includes("說話")) {
+                resetButton();
+                setSantaState('idle');
+            }
+        };
+        
+        recognition.onerror = (e) => {
+            resetButton();
+            setSantaState('idle');
+            if(e.error === 'not-allowed') updateStatus("🚫 請允許麥克風權限", "red");
+            else updateStatus("⚠️ 沒聽到，再試一次", "orange");
+        };
+        
+        recognition.onresult = async (event) => {
+            const userText = event.results[0][0].transcript;
+            updateStatus(`🗣️ ${userText}`, "#333");
+            if (event.results[0].isFinal) {
+                recognition.stop();
+                handleInput(userText);
+            }
+        };
+    } else { updateStatus("❌ 此瀏覽器不支援語音", "red"); }
+
+    document.getElementById('talkBtn').onclick = function() {
+        if (!apiKey) return alert("請先連線！");
+        
+        // iOS 需要這個來初始化 Audio Context (雖然我們現在用 fetch，但保持習慣)
+        if (currentAudio) { currentAudio.pause(); }
+
+        if (isListening) { recognition.stop(); } else { try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } }
+    };
+
+    function resetButton() {
+        isListening = false;
+        const btn = document.getElementById('talkBtn');
+        btn.classList.remove("listening");
+        btn.innerText = "🎤 點一下 開始說話";
+        if(!document.getElementById('statusBar').innerText.includes("說話")) updateStatus("✅ 準備好了", "green");
+    }
+
+    async function fetchModels() {
+        const input = document.getElementById('apiKeyInput').value.trim();
+        if (!input.startsWith("AIza")) return updateStatus("❌ Key 錯誤", "red");
+        apiKey = input;
+        try {
+            updateStatus("🔍 連線中...", "#666");
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+            const data = await res.json();
+            const select = document.getElementById('modelSelect');
+            select.innerHTML = "";
+            data.models.filter(m => m.name.includes("gemini") && m.supportedGenerationMethods.includes("generateContent") && !m.name.includes("vision"))
+                .forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.name.replace("models/", "");
+                    opt.text = (m.displayName || opt.value) + (opt.value.includes("flash") ? " ⚡" : "");
+                    select.appendChild(opt);
+                });
+            document.getElementById('modelRow').style.display = "flex";
+            document.getElementById('loadBtn').style.display = "none";
+            document.getElementById('apiKeyInput').disabled = true;
+            document.getElementById('confirmRow').style.display = "flex"; 
+            updateStatus("✅ 請選擇聲音", "green");
+        } catch (e) { updateStatus("連線失敗", "red"); }
+    }
+
+    function readyToTalk() {
+        document.getElementById('setupArea').style.display = "none"; 
+        document.getElementById('talkBtn').disabled = false;
+        document.getElementById('yoyoBtn').disabled = false;
+        updateStatus("✅ 準備完成！", "#d32f2f");
+    }
+
+    async function handleInput(text) {
+        updateStatus("🤔 聖誕老公公在想...", "#ab47bc");
+        setSantaState('idle'); 
+        addMessage(text, 'user');
+        await callGemini(text);
+    }
+
+    function sendText() {
+        const t = document.getElementById('userTextInput').value.trim();
+        if(t && apiKey) { handleInput(t); document.getElementById('userTextInput').value = ""; }
+    }
+    
+    const chatBox = document.getElementById('chat-box');
+    function addMessage(t, s) {
+        const d = document.createElement('div'); d.className = `message ${s}`; d.innerText = t;
+        chatBox.appendChild(d); chatBox.scrollTop = chatBox.scrollHeight;
+    }
+    
+    window.downloadMemory = () => { if(!history.length) return alert("沒資料"); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(history)], {type:"application/json"})); a.download = `memory.json`; a.click(); };
+    window.loadMemory = () => { const f = document.getElementById('fileInput').files[0]; if(f) { const r = new FileReader(); r.onload = e => { history = JSON.parse(e.target.result); addMessage("讀檔成功", "bot"); }; r.readAsText(f); } };
+</script>
+</body>
+</html>
