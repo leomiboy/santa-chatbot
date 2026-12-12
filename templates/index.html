@@ -6,18 +6,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>聖誕老公公來聊天囉 🎅</title>
     <style>
-        /* CSS : 針對 iPad 與手機優化 */
+        /* CSS : 針對 iPad 與手機優化（支援整體頁面順暢捲動） */
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
             background: linear-gradient(180deg, #b3e5fc 0%, #e0f7fa 100%);
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
-            overscroll-behavior: none;
+            padding: 16px 10px calc(24px + env(safe-area-inset-bottom, 0px)) 10px;
+            box-sizing: border-box;
+            overscroll-behavior-y: contain;
             -webkit-tap-highlight-color: transparent;
-            overflow: hidden;
         }
 
         /* 飄雪背景特效 */
@@ -49,15 +58,15 @@
         .container {
             position: relative;
             z-index: 1;
-            width: 95%;
-            height: 95vh;
+            width: 96%;
+            min-height: 88dvh;
             max-width: 1024px;
             background: white;
             border-radius: 24px;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
             display: flex;
             flex-direction: row;
-            overflow: hidden;
+            overflow: visible;
             box-sizing: border-box;
         }
 
@@ -91,9 +100,9 @@
             display: flex;
             flex-direction: column;
             background: white;
-            height: 100%;
             box-sizing: border-box;
             min-width: 0;
+            border-radius: 0 24px 24px 0;
         }
 
         /* ========== 🎅 3D 聖誕老公公 (大頭像) ========== */
@@ -446,6 +455,8 @@
 
         .chat-box {
             flex: 1;
+            min-height: 220px;
+            max-height: 50dvh;
             overflow-y: auto;
             border: 1px solid #f0f0f0;
             border-radius: 12px;
@@ -533,25 +544,47 @@
         }
 
         @media (max-width: 768px) {
+            body {
+                display: block;
+                padding: 10px 8px calc(36px + env(safe-area-inset-bottom, 16px)) 8px;
+            }
+
             .container {
                 flex-direction: column;
+                width: 100%;
+                min-height: auto;
+                border-radius: 20px;
+                overflow: hidden;
             }
 
             .left-panel {
-                flex: 0 0 230px;
+                flex: none;
+                height: 210px;
                 border-right: none;
                 border-bottom: 2px solid #eee;
                 width: 100%;
             }
 
+            .right-panel {
+                flex: none;
+                height: auto;
+                padding: 14px;
+                border-radius: 0 0 20px 20px;
+            }
+
+            .chat-box {
+                min-height: 200px;
+                max-height: 38dvh;
+            }
+
             .santa-label {
-                margin-top: 46px;
+                margin-top: 42px;
                 font-size: 1.15rem;
             }
 
             .santa-wrapper {
                 margin-bottom: 0;
-                transform: scale(1.4);
+                transform: scale(1.35);
             }
         }
     </style>
@@ -737,8 +770,61 @@
             }
         }
 
-        // 🌟 免費備援語音：瀏覽器內建 SpeechSynthesis (當後端 edge-tts 無法使用時自動啟用)
-        function playBrowserFallbackTTS(text) {
+        // 將長文依段落與標點拆成短句，避免單次 TTS 過久超時或 iOS speechSynthesis 卡死
+        function splitTextForTTS(text, maxLen = 90) {
+            const paragraphs = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+            const chunks = [];
+            for (const p of paragraphs) {
+                if (p.length <= maxLen) {
+                    chunks.push(p);
+                    continue;
+                }
+                const parts = p.split(/(?<=[。！？!?])/).map(s => s.trim()).filter(Boolean);
+                let buf = "";
+                for (const part of parts) {
+                    if ((buf + part).length > maxLen && buf) {
+                        chunks.push(buf);
+                        buf = part;
+                    } else {
+                        buf += part;
+                    }
+                }
+                if (buf) chunks.push(buf);
+            }
+            return chunks.length ? chunks : [text];
+        }
+
+        // 🌟 免費備援語音：瀏覽器內建 SpeechSynthesis (分段朗讀，避免 iOS 長文靜音)
+        function speakSingleFallback(text) {
+            return new Promise((resolve) => {
+                if (!('speechSynthesis' in window)) {
+                    resolve();
+                    return;
+                }
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'zh-TW';
+                utter.pitch = 0.72;
+                utter.rate = 0.92;
+
+                const voices = window.speechSynthesis.getVoices();
+                const twMale = voices.find(v => v.lang.includes('zh-TW') && /yun|male|man|男/i.test(v.name));
+                const twAny = voices.find(v => v.lang.includes('zh-TW')) || voices.find(v => v.lang.includes('zh'));
+                if (twMale) utter.voice = twMale;
+                else if (twAny) utter.voice = twAny;
+
+                utter.onstart = () => {
+                    appState = 'speaking';
+                    setSantaState('speaking');
+                    updateStatus("🗣️ 聖誕老公公說話中 (內建備援語音)...", "#ec407a");
+                };
+                utter.onend = () => resolve();
+                utter.onerror = () => resolve();
+
+                window.speechSynthesis.speak(utter);
+            });
+        }
+
+        async function playBrowserFallbackTTSChunks(chunks) {
             if (!('speechSynthesis' in window)) {
                 appState = 'idle';
                 setSantaState('idle');
@@ -746,79 +832,72 @@
                 resetButton();
                 return;
             }
-
             mainAudio.pause();
             mainAudio.loop = false;
             window.speechSynthesis.cancel();
 
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = 'zh-TW';
-            utter.pitch = 0.72; // 調低音調，更像老爺爺
-            utter.rate = 0.92;  // 稍微放慢語速
-
-            // 盡量挑選台灣男聲或繁體中文聲音
-            const voices = window.speechSynthesis.getVoices();
-            const twMale = voices.find(v => v.lang.includes('zh-TW') && /yun|male|man|男/i.test(v.name));
-            const twAny = voices.find(v => v.lang.includes('zh-TW')) || voices.find(v => v.lang.includes('zh'));
-            if (twMale) utter.voice = twMale;
-            else if (twAny) utter.voice = twAny;
-
-            utter.onstart = () => {
-                appState = 'speaking';
-                setSantaState('speaking');
-                updateStatus("🗣️ 聖誕老公公說話中 (內建備援語音)...", "#ec407a");
-            };
-
-            utter.onend = () => {
-                appState = 'idle';
-                setSantaState('idle');
-                resetButton();
-            };
-
-            utter.onerror = () => {
-                appState = 'idle';
-                setSantaState('idle');
-                resetButton();
-            };
-
-            window.speechSynthesis.speak(utter);
+            for (const chunk of chunks) {
+                await speakSingleFallback(chunk);
+            }
+            appState = 'idle';
+            setSantaState('idle');
+            resetButton();
         }
 
-        // 🌟 播放音訊 URL (共用給 /api/tts 與 /static/yoyo_2026.mp3)
-        async function playAudioUrl(url, isBlob = false) {
-            cleanupBlobUrl();
-            if (isBlob) currentBlobUrl = url;
-
-            mainAudio.pause();
-            mainAudio.loop = false;
-            mainAudio.src = url;
-            mainAudio.load();
-            mainAudio.volume = 1.0;
-
-            mainAudio.onplay = () => {
-                appState = 'speaking';
-                setSantaState('speaking');
-                updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
-            };
-
-            mainAudio.onended = () => {
+        // 🌟 播放單段音訊 URL 並等待播完
+        function playAudioUrl(url, isBlob = false) {
+            return new Promise((resolve, reject) => {
                 cleanupBlobUrl();
-                appState = 'idle';
-                setSantaState('idle');
-                resetButton();
-            };
+                if (isBlob) currentBlobUrl = url;
 
-            mainAudio.onerror = () => {
-                cleanupBlobUrl();
-                appState = 'idle';
-                setSantaState('idle');
-                resetButton();
-            };
+                mainAudio.pause();
+                mainAudio.loop = false;
+                mainAudio.src = url;
+                mainAudio.load();
+                mainAudio.volume = 1.0;
 
-            await mainAudio.play();
+                mainAudio.onplay = () => {
+                    appState = 'speaking';
+                    setSantaState('speaking');
+                    updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
+                };
+
+                mainAudio.onended = () => {
+                    cleanupBlobUrl();
+                    resolve();
+                };
+
+                mainAudio.onerror = (err) => {
+                    cleanupBlobUrl();
+                    reject(err || new Error("Audio playback error"));
+                };
+
+                mainAudio.play().catch(err => {
+                    cleanupBlobUrl();
+                    reject(err);
+                });
+            });
         }
 
-        // 🌟 雙保險語音播放：優先後端 edge-tts，失敗自動切瀏覽器內建語音
+        async function fetchTtsBlobUrl(chunk, voice, timeoutMs = 15000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: chunk, voice: voice }),
+                    signal: controller.signal
+                });
+                if (!response.ok) throw new Error("Backend TTS failed");
+                const blob = await response.blob();
+                return URL.createObjectURL(blob);
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // 🌟 雙保險語音播放：長文自動分段 + 預載下一段，失敗自動切瀏覽器內建語音
         async function playTTS(text) {
             const voice = document.getElementById('voiceSelect').value;
             const cleanText = text.replace(/[*#]/g, "").replace(/[\[\(].*?[\]\)]/g, "").trim();
@@ -828,31 +907,36 @@
                 return;
             }
 
+            const chunks = splitTextForTTS(cleanText);
             appState = 'speaking';
-            updateStatus("🔊 準備聖誕老公公的聲音...", "#8e24aa");
 
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 12000);
+            let nextPromise = fetchTtsBlobUrl(chunks[0], voice);
 
-            try {
-                const response = await fetch('/api/tts', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: cleanText, voice: voice }),
-                    signal: controller.signal
-                });
-                clearTimeout(timer);
+            for (let i = 0; i < chunks.length; i++) {
+                updateStatus(
+                    chunks.length > 1
+                        ? `🔊 讀取語音中 (${i + 1}/${chunks.length})...`
+                        : "🔊 準備聖誕老公公的聲音...",
+                    "#8e24aa"
+                );
 
-                if (!response.ok) throw new Error("Backend TTS failed");
-
-                const blob = await response.blob();
-                const url = URL.createObjectURL(blob);
-                await playAudioUrl(url, true);
-            } catch (e) {
-                clearTimeout(timer);
-                console.warn("Edge-TTS 無法使用，自動切換瀏覽器內建備援語音:", e);
-                playBrowserFallbackTTS(cleanText);
+                try {
+                    const url = await nextPromise;
+                    // 播放這一段的同時，預先抓取下一段，減少段落停頓
+                    nextPromise = (i + 1 < chunks.length)
+                        ? fetchTtsBlobUrl(chunks[i + 1], voice)
+                        : null;
+                    await playAudioUrl(url, true);
+                } catch (e) {
+                    console.warn("Edge-TTS 分段失敗，切換瀏覽器內建備援語音:", e);
+                    await playBrowserFallbackTTSChunks(chunks.slice(i));
+                    return;
+                }
             }
+
+            appState = 'idle';
+            setSantaState('idle');
+            resetButton();
         }
 
         function testVoice() {
@@ -877,6 +961,9 @@
                     appState = 'speaking';
                     updateStatus("🎁 播放聖誕老公公的祝福...", "#2e7d32");
                     await playAudioUrl('/static/yoyo_2026.mp3', false);
+                    appState = 'idle';
+                    setSantaState('idle');
+                    resetButton();
                     return;
                 } catch (e) {
                     console.warn("靜態 MP3 播放失敗，改用即時語音:", e);
