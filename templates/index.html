@@ -1304,8 +1304,8 @@
                     }
                 }
             } catch (e) {
-                console.warn("Config load error:",
-     }
+                console.warn("Config load error:", e);
+            }
 
             // 若後端沒設環境變數，檢查瀏覽器是否有存過 Key
             const savedKey = localStorage.getItem('santa_gemini_key');
