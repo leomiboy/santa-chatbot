@@ -1,31 +1,84 @@
 import os
 import io
 import asyncio
-from flask import Flask, request, send_file, render_template
+import requests
+from flask import Flask, request, send_file, render_template, jsonify
 import edge_tts
 
 app = Flask(__name__)
 
-# --- TTS API 核心邏輯 (升級版：支援 POST) ---
-@app.route('/api/tts', methods=['GET', 'POST'])
-def tts():
-    # 1. 優先嘗試從 JSON 或 Form (POST) 獲取資料，最後才找 URL (GET)
-    if request.method == 'POST':
-        data = request.get_json(silent=True) or request.form
-        text = data.get('text')
-        voice = data.get('voice', 'zh-TW-YunJheNeural')
-        rate = data.get('rate', '-5%')
-        pitch = data.get('pitch', '-10Hz')
-    else:
-        text = request.args.get('text')
-        voice = request.args.get('voice', 'zh-TW-YunJheNeural')
-        rate = request.args.get('rate', '-5%')
-        pitch = request.args.get('pitch', '-10Hz')
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+STATIC_GREETING_PATH = os.path.join(app.root_path, "static", "yoyo_2026.mp3")
 
-    if not text: return "請提供文字", 400
-    
-    # 防止文字過長導致記憶體爆掉，但放寬限制
-    if len(text) > 2000: text = text[:2000]
+
+@app.route("/api/config", methods=["GET"])
+def config():
+    """Return runtime capability flags so the frontend knows if server key or static greeting MP3 is available."""
+    return jsonify({
+        "hasServerKey": bool(GEMINI_API_KEY),
+        "hasStaticGreeting": os.path.isfile(STATIC_GREETING_PATH),
+    })
+
+
+@app.route("/api/models", methods=["POST"])
+def list_models():
+    """Proxy Gemini model listing using server env key or client-provided key."""
+    data = request.get_json(silent=True) or {}
+    api_key = GEMINI_API_KEY or (data.get("apiKey") or "").strip()
+    if not api_key:
+        return jsonify({"error": "缺少 API Key"}), 400
+
+    try:
+        res = requests.get(
+            f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
+            timeout=15,
+        )
+        return jsonify(res.json()), res.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 502
+
+
+@app.route("/api/chat", methods=["POST"])
+def chat():
+    """Proxy Gemini generateContent so the API key can stay safely on the server."""
+    data = request.get_json(silent=True) or {}
+    api_key = GEMINI_API_KEY or (data.get("apiKey") or "").strip()
+    model = (data.get("model") or "gemini-2.5-flash").strip()
+    payload = data.get("payload")
+
+    if not api_key:
+        return jsonify({"error": "缺少 API Key"}), 400
+    if not payload:
+        return jsonify({"error": "缺少對話內容"}), 400
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    try:
+        res = requests.post(url, json=payload, timeout=30)
+        return jsonify(res.json()), res.status_code
+    except Exception as e:
+        return jsonify({"error": str(e)}), 502
+
+
+@app.route("/api/tts", methods=["GET", "POST"])
+def tts():
+    """Generate MP3 speech via edge-tts; returns 500 on failure so frontend can trigger browser TTS fallback."""
+    if request.method == "POST":
+        data = request.get_json(silent=True) or request.form
+        text = data.get("text")
+        voice = data.get("voice", "zh-TW-YunJheNeural")
+        rate = data.get("rate", "-5%")
+        pitch = data.get("pitch", "-10Hz")
+    else:
+        text = request.args.get("text")
+        voice = request.args.get("voice", "zh-TW-YunJheNeural")
+        rate = request.args.get("rate", "-5%")
+        pitch = request.args.get("pitch", "-10Hz")
+
+    if not text:
+        return "請提供文字", 400
+
+    if len(text) > 2000:
+        text = text[:2000]
 
     print(f"[生成語音] 角色:{voice} | 長度:{len(text)}")
 
@@ -39,18 +92,23 @@ def tts():
                     mp3_fp.write(chunk["data"])
 
         asyncio.run(generate())
-        
+
+        if mp3_fp.tell() == 0:
+            raise RuntimeError("No audio data received from edge-tts")
+
         mp3_fp.seek(0)
         return send_file(mp3_fp, mimetype="audio/mpeg", download_name="tts.mp3")
 
     except Exception as e:
-        print(f"錯誤: {e}")
+        print(f"TTS 錯誤: {e}")
         return str(e), 500
 
-@app.route('/')
-def index():
-    return render_template('index.html')
 
-if __name__ == '__main__':
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
-    app.run(host='0.0.0.0', port=port)
+    app.run(host="0.0.0.0", port=port)

@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>聖誕老公公 (iOS 修復版)</title>
+    <title>聖誕老公公來聊天囉 🎅</title>
     <style>
-        /* CSS : 針對 iPad 優化 */
+        /* CSS : 針對 iPad 與手機優化 */
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
-            background-color: #e0f7fa;
+            background: linear-gradient(180deg, #b3e5fc 0%, #e0f7fa 100%);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -16,17 +17,46 @@
             margin: 0;
             overscroll-behavior: none;
             -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+
+        /* 飄雪背景特效 */
+        .snow-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                radial-gradient(4px 4px at 10% 20%, rgba(255, 255, 255, 0.85) 50%, transparent 51%),
+                radial-gradient(6px 6px at 30% 65%, rgba(255, 255, 255, 0.75) 50%, transparent 51%),
+                radial-gradient(3px 3px at 55% 35%, rgba(255, 255, 255, 0.85) 50%, transparent 51%),
+                radial-gradient(5px 5px at 80% 80%, rgba(255, 255, 255, 0.8) 50%, transparent 51%),
+                radial-gradient(4px 4px at 90% 15%, rgba(255, 255, 255, 0.75) 50%, transparent 51%);
+            background-size: 260px 260px;
+            animation: snowFall 10s linear infinite;
+        }
+
+        @keyframes snowFall {
+            from {
+                background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+            }
+
+            to {
+                background-position: 40px 260px, -30px 260px, 20px 260px, -20px 260px, 30px 260px;
+            }
         }
 
         .container {
+            position: relative;
+            z-index: 1;
             width: 95%;
             height: 95vh;
             max-width: 1024px;
             background: white;
             border-radius: 24px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
             display: flex;
-            flex-direction: row; 
+            flex-direction: row;
             overflow: hidden;
             box-sizing: border-box;
         }
@@ -45,24 +75,25 @@
 
         .santa-label {
             margin-top: 140px;
-            font-size: 1.4rem;
+            font-size: 1.35rem;
             color: #00838f;
             font-weight: bold;
             text-align: center;
-            opacity: 0.8;
-            padding: 0 10px;
+            opacity: 0.9;
+            padding: 0 12px;
             line-height: 1.5;
         }
 
         /* 右側面板 */
         .right-panel {
             flex: 1;
-            padding: 20px;
+            padding: 18px 20px;
             display: flex;
             flex-direction: column;
             background: white;
             height: 100%;
             box-sizing: border-box;
+            min-width: 0;
         }
 
         /* ========== 🎅 3D 聖誕老公公 (大頭像) ========== */
@@ -73,7 +104,7 @@
             z-index: 10;
             perspective: 600px;
             margin-bottom: 20px;
-            transform: scale(2.0); 
+            transform: scale(2.0);
             transform-origin: center center;
         }
 
@@ -86,456 +117,1078 @@
             animation: floatHead 3s ease-in-out infinite;
         }
 
-        .face { width: 110px; height: 100px; background: #ffccbc; border-radius: 45px; position: absolute; left: 15px; top: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 2; }
-        .hat-base { width: 120px; height: 45px; background: #d32f2f; border-radius: 50px 50px 0 0; position: absolute; top: -20px; left: 10px; z-index: 5; }
-        .hat-trim { width: 130px; height: 30px; background: white; border-radius: 15px; position: absolute; top: 10px; left: 5px; z-index: 6; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .hat-ball { width: 30px; height: 30px; background: white; border-radius: 50%; position: absolute; top: -10px; right: -10px; z-index: 4; }
-        .eyes { display: flex; justify-content: space-between; width: 50px; position: absolute; top: 55px; left: 35px; z-index: 7; }
-        .eye { width: 12px; height: 12px; background: #222; border-radius: 50%; position: relative; animation: blink 4s infinite; }
-        .eye::after { content: ''; width: 4px; height: 4px; background: white; border-radius: 50%; position: absolute; top: 2px; left: 2px; }
-        .nose { width: 16px; height: 16px; background: #ffab91; border-radius: 50%; position: absolute; top: 65px; left: 52px; z-index: 7; box-shadow: 0 2px 2px rgba(0,0,0,0.1); }
-        .beard { width: 150px; height: 110px; background: white; border-radius: 55px; position: absolute; top: 45px; left: -5px; z-index: 3; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        .mouth { width: 24px; height: 8px; background: #5d4037; border-radius: 0 0 12px 12px; position: absolute; top: 35px; left: 63px; z-index: 4; transition: all 0.1s; overflow: hidden; }
-        .tongue { width: 100%; height: 60%; background: #ef5350; border-radius: 5px 5px 0 0; position: absolute; bottom: -2px; }
+        .face {
+            width: 110px;
+            height: 100px;
+            background: #ffccbc;
+            border-radius: 45px;
+            position: absolute;
+            left: 15px;
+            top: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            z-index: 2;
+        }
 
-        .santa-wrapper.speaking .mouth { animation: talkMouth 0.3s infinite alternate; }
-        .santa-wrapper.speaking .santa-head { animation: happyBounce 0.5s infinite alternate; }
-        .santa-wrapper.listening .santa-head { transform: rotateZ(10deg) rotateX(10deg); animation: none; }
-        .santa-wrapper.listening .eye { transform: scale(1.3); background: #2e7d32; }
+        .hat-base {
+            width: 120px;
+            height: 45px;
+            background: #d32f2f;
+            border-radius: 50px 50px 0 0;
+            position: absolute;
+            top: -20px;
+            left: 10px;
+            z-index: 5;
+        }
 
-        @keyframes blink { 0%, 48%, 52%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
-        @keyframes talkMouth { from { height: 8px; border-radius: 5px; } to { height: 35px; border-radius: 0 0 25px 25px; } }
-        @keyframes floatHead { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
-        @keyframes happyBounce { 0% { transform: translateY(0); } 100% { transform: translateY(-3px); } }
-        
-        h1 { text-align: center; color: #d32f2f; margin: 0 0 10px 0; font-size: 1.4rem; }
-        .special-msg-btn { width: 100%; padding: 12px; background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%); color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; margin-bottom: 10px; box-shadow: 0 4px 0 #1b5e20; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
-        .special-msg-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1b5e20; }
-        .setup-area { background: #fff3e0; padding: 10px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #ffe0b2; }
-        .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
-        .label { font-size: 14px; color: #666; width: 50px; font-weight: bold;}
-        input, select { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; background: white; appearance: none; }
-        button.std-btn { padding: 10px 15px; background: #ab47bc; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; white-space: nowrap; }
-        .test-voice-btn { background: #5e35b1; padding: 10px 15px; color:white; border:none; border-radius:8px; font-weight:bold;}
-        .status-bar { text-align: center; font-size: 14px; color: #555; padding: 6px; background: #f5f5f5; border-radius: 8px; margin-bottom: 8px; font-weight:bold; }
-        .chat-box { flex: 1; overflow-y: auto; border: 1px solid #f0f0f0; border-radius: 12px; padding: 15px; margin-bottom: 8px; background: #fafafa; -webkit-overflow-scrolling: touch; }
-        .message { margin: 8px 0; padding: 12px 16px; border-radius: 18px; max-width: 90%; line-height: 1.6; font-size: 18px; }
-        .bot { background: white; border: 2px solid #ffccbc; color: #333; align-self: flex-start; margin-right: auto; border-bottom-left-radius: 2px;}
-        .user { background: #ff7043; color: white; align-self: flex-end; margin-left: auto; border-bottom-right-radius: 2px;}
-        .controls-row { display: flex; gap: 8px; margin-top: 5px; }
-        .mem-btn { flex: 1; background: #29b6f6; color: white; padding: 10px; border-radius: 10px; text-align: center; font-size: 14px; border:none; cursor: pointer;}
-        .talk-btn { width: 100%; padding: 20px; font-size: 22px; border: none; border-radius: 16px; background-color: #ec407a; color: white; font-weight: bold; box-shadow: 0 5px 0 #c2185b; margin-top: 8px; transition: all 0.1s; }
-        .talk-btn:active { transform: translateY(4px); box-shadow: none; }
-        .listening { background-color: #66bb6a; box-shadow: 0 5px 0 #388e3c; }
+        .hat-trim {
+            width: 130px;
+            height: 30px;
+            background: white;
+            border-radius: 15px;
+            position: absolute;
+            top: 10px;
+            left: 5px;
+            z-index: 6;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .hat-ball {
+            width: 30px;
+            height: 30px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            z-index: 4;
+        }
+
+        .eyes {
+            display: flex;
+            justify-content: space-between;
+            width: 50px;
+            position: absolute;
+            top: 55px;
+            left: 35px;
+            z-index: 7;
+        }
+
+        .eye {
+            width: 12px;
+            height: 12px;
+            background: #222;
+            border-radius: 50%;
+            position: relative;
+            animation: blink 4s infinite;
+        }
+
+        .eye::after {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+        }
+
+        .nose {
+            width: 16px;
+            height: 16px;
+            background: #ffab91;
+            border-radius: 50%;
+            position: absolute;
+            top: 65px;
+            left: 52px;
+            z-index: 7;
+            box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .beard {
+            width: 150px;
+            height: 110px;
+            background: white;
+            border-radius: 55px;
+            position: absolute;
+            top: 45px;
+            left: -5px;
+            z-index: 3;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .mouth {
+            width: 24px;
+            height: 8px;
+            background: #5d4037;
+            border-radius: 0 0 12px 12px;
+            position: absolute;
+            top: 35px;
+            left: 63px;
+            z-index: 4;
+            transition: all 0.1s;
+            overflow: hidden;
+        }
+
+        .tongue {
+            width: 100%;
+            height: 60%;
+            background: #ef5350;
+            border-radius: 5px 5px 0 0;
+            position: absolute;
+            bottom: -2px;
+        }
+
+        .santa-wrapper.speaking .mouth {
+            animation: talkMouth 0.25s infinite alternate;
+        }
+
+        .santa-wrapper.speaking .santa-head {
+            animation: happyBounce 0.45s infinite alternate;
+        }
+
+        .santa-wrapper.listening .santa-head {
+            transform: rotateZ(10deg) rotateX(10deg);
+            animation: none;
+        }
+
+        .santa-wrapper.listening .eye {
+            transform: scale(1.3);
+            background: #2e7d32;
+        }
+
+        @keyframes blink {
+
+            0%,
+            48%,
+            52%,
+            100% {
+                transform: scaleY(1);
+            }
+
+            50% {
+                transform: scaleY(0.1);
+            }
+        }
+
+        @keyframes talkMouth {
+            from {
+                height: 8px;
+                border-radius: 5px;
+            }
+
+            to {
+                height: 35px;
+                border-radius: 0 0 25px 25px;
+            }
+        }
+
+        @keyframes floatHead {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-5px) rotate(2deg);
+            }
+        }
+
+        @keyframes happyBounce {
+            0% {
+                transform: translateY(0);
+            }
+
+            100% {
+                transform: translateY(-3px);
+            }
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            color: #d32f2f;
+            margin: 0;
+            font-size: 1.35rem;
+        }
+
+        .settings-toggle-btn {
+            background: #eceff1;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+            color: #455a64;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .special-msg-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 0 #1b5e20;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            animation: giftPulse 2s ease-in-out infinite;
+        }
+
+        .special-msg-btn:disabled {
+            opacity: 0.5;
+            animation: none;
+            cursor: not-allowed;
+        }
+
+        .special-msg-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1b5e20;
+        }
+
+        @keyframes giftPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.015);
+            }
+        }
+
+        .setup-area {
+            background: #fff3e0;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid #ffe0b2;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .row:last-child {
+            margin-bottom: 0;
+        }
+
+        .label {
+            font-size: 14px;
+            color: #666;
+            width: 50px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        input,
+        select {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            appearance: none;
+            min-width: 0;
+        }
+
+        button.std-btn {
+            padding: 10px 15px;
+            background: #ab47bc;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .test-voice-btn {
+            background: #5e35b1;
+            padding: 10px 15px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .status-bar {
+            text-align: center;
+            font-size: 14px;
+            color: #555;
+            padding: 6px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid #f0f0f0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 8px;
+            background: #fafafa;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            margin: 6px 0;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 88%;
+            line-height: 1.6;
+            font-size: 17px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .bot {
+            background: white;
+            border: 2px solid #ffccbc;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .user {
+            background: #ff7043;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .mem-btn {
+            flex: 1;
+            background: #29b6f6;
+            color: white;
+            padding: 9px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .talk-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 21px;
+            border: none;
+            border-radius: 16px;
+            background-color: #ec407a;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 5px 0 #c2185b;
+            margin-top: 8px;
+            transition: all 0.1s;
+            cursor: pointer;
+        }
+
+        .talk-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .talk-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .talk-btn.listening {
+            background-color: #66bb6a;
+            box-shadow: 0 5px 0 #388e3c;
+        }
 
         @media (max-width: 768px) {
-            .container { flex-direction: column; }
-            .left-panel { flex: 0 0 260px; border-right: none; border-bottom: 2px solid #eee; width: 100%; }
-            .santa-label { margin-top: 60px; display:inline-block;}
-            .santa-wrapper { margin-bottom: 0; transform: scale(1.5); }
+            .container {
+                flex-direction: column;
+            }
+
+            .left-panel {
+                flex: 0 0 230px;
+                border-right: none;
+                border-bottom: 2px solid #eee;
+                width: 100%;
+            }
+
+            .santa-label {
+                margin-top: 46px;
+                font-size: 1.15rem;
+            }
+
+            .santa-wrapper {
+                margin-bottom: 0;
+                transform: scale(1.4);
+            }
         }
     </style>
 </head>
+
 <body>
 
-<div class="container">
-    <!-- 🌟 iOS 關鍵修正：實體音訊標籤，設定為靜音與自動播放 -->
-    <audio id="main-audio" playsinline></audio>
+    <div class="snow-layer"></div>
 
-    <div class="left-panel">
-        <div class="santa-wrapper" id="santaWrapper">
-            <div class="santa-head">
-                <div class="hat-base"></div>
-                <div class="hat-trim"></div>
-                <div class="hat-ball"></div>
-                <div class="face"></div>
-                <div class="eyes">
-                    <div class="eye left"></div>
-                    <div class="eye right"></div>
-                </div>
-                <div class="nose"></div>
-                <div class="beard">
-                    <div class="mouth">
-                        <div class="tongue"></div>
+    <div class="container">
+        <!-- 🌟 iOS 關鍵修正：實體音訊標籤 -->
+        <audio id="main-audio" playsinline></audio>
+
+        <div class="left-panel">
+            <div class="santa-wrapper" id="santaWrapper">
+                <div class="santa-head">
+                    <div class="hat-base"></div>
+                    <div class="hat-trim"></div>
+                    <div class="hat-ball"></div>
+                    <div class="face"></div>
+                    <div class="eyes">
+                        <div class="eye left"></div>
+                        <div class="eye right"></div>
+                    </div>
+                    <div class="nose"></div>
+                    <div class="beard">
+                        <div class="mouth">
+                            <div class="tongue"></div>
+                        </div>
                     </div>
                 </div>
             </div>
+            <div class="santa-label">
+                Ho Ho Ho!<br>
+                我是聖誕老公公 🎅
+            </div>
         </div>
-        <div class="santa-label">
-            Ho Ho Ho!<br>
-            我是聖誕老公公 🎅
+
+        <div class="right-panel">
+            <div class="header-row">
+                <h1>🎄 聖誕老公公的秘密基地</h1>
+                <button class="settings-toggle-btn" onclick="toggleSetup()">⚙️ 設定</button>
+            </div>
+
+            <div class="setup-area" id="setupArea">
+                <div class="row" id="keyRow">
+                    <span class="label">1.金鑰</span>
+                    <input type="password" id="apiKeyInput" placeholder="請貼上 Gemini API Key (若後端已設定可略過)">
+                    <button class="std-btn" id="loadBtn" onclick="fetchModels()">連線</button>
+                </div>
+
+                <div class="row" id="modelRow" style="display:none;">
+                    <span class="label">2.模型</span>
+                    <select id="modelSelect"></select>
+                </div>
+
+                <div class="row">
+                    <span class="label">3.聲音</span>
+                    <select id="voiceSelect">
+                        <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
+                        <option value="zh-TW-YunXiNeural">雲希 (男聲 - 輕快)</option>
+                        <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
+                    </select>
+                    <button class="test-voice-btn" onclick="testVoice()">試聽</button>
+                </div>
+
+                <div class="row" id="confirmRow" style="display:none; justify-content:center;">
+                    <button class="std-btn" onclick="readyToTalk()" style="width:100%; background:#d81b60;">✅
+                        設定完成，準備聊天！</button>
+                </div>
+            </div>
+
+            <div class="status-bar" id="statusBar">🔍 正在喚醒聖誕老公公...</div>
+
+            <div id="chat-box" class="chat-box">
+                <div class="message bot">Ho Ho Ho! 祐祐你好呀！🎄
+                    快點下面的綠色禮物按鈕，聽聽聖誕老公公今年想對你說的話吧！</div>
+            </div>
+
+            <button id="yoyoBtn" class="special-msg-btn" onclick="playYoyoMessage()" disabled>
+                🎁 聽聖誕老公公對祐祐說的話
+            </button>
+
+            <div class="controls-row">
+                <button onclick="location.reload()" class="mem-btn" style="background:#ff9800;">🔄 重整</button>
+                <button onclick="downloadMemory()" class="mem-btn" style="background:#42a5f5;">💾 存檔</button>
+                <label class="mem-btn" style="background:#66bb6a;">
+                    📂 讀檔
+                    <input type="file" id="fileInput" onchange="loadMemory()" style="display: none;">
+                </label>
+            </div>
+
+            <div class="controls-row">
+                <input type="text" id="userTextInput" placeholder="也可以打字跟聖誕老公公聊天..."
+                    onkeydown="if(event.key==='Enter') sendText()">
+                <button class="std-btn" onclick="sendText()" style="background:#ef5350;">送出</button>
+            </div>
+
+            <button id="talkBtn" class="talk-btn" disabled>🎤 點一下 開始說話</button>
         </div>
     </div>
 
-    <div class="right-panel">
-        <h1>🎄 聖誕老公公 (iOS 修復版)</h1>
-        
-        <div class="setup-area" id="setupArea">
-            <div class="row">
-                <span class="label">1.設定</span>
-                <input type="password" id="apiKeyInput" placeholder="請貼上 API Key">
-                <button class="std-btn" id="loadBtn" onclick="fetchModels()">連線</button>
-            </div>
-            
-            <div class="row" id="modelRow" style="display:none;">
-                <span class="label">2.模型</span>
-                <select id="modelSelect"></select>
-            </div>
+    <script>
+        let apiKey = "";
+        let hasServerKey = false;
+        let hasStaticGreeting = false;
+        let history = [];
+        let isListening = false;
+        let appState = 'idle'; // 'idle' | 'listening' | 'thinking' | 'speaking'
+        let recognition = null;
+        let currentBlobUrl = null;
 
-            <div class="row">
-                <span class="label">3.聲音</span>
-                <select id="voiceSelect" onchange="testVoice()">
-                    <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
-                    <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
-                    <option value="zh-TW-YunXiNeural">雲希 (男聲 - 輕快)</option>
-                </select>
-                <button class="test-voice-btn" onclick="testVoice()">試聽</button>
-            </div>
-            
-            <div class="row" id="confirmRow" style="display:none; justify-content:center;">
-                 <button class="std-btn" onclick="readyToTalk()" style="width:100%; background:#d81b60;">✅ 設定完成，準備聊天！</button>
-            </div>
-        </div>
-        
-        <div class="status-bar" id="statusBar">請先輸入 Key...</div>
+        const mainAudio = document.getElementById('main-audio');
 
-        <div id="chat-box" class="chat-box">
-            <div class="message bot">
-                Ho Ho Ho! 祐祐你好！🎄<br>
-                我是聖誕老公公！我現在的聲音超級清楚喔！
-            </div>
-        </div>
+        // iOS Safari 保活用靜音 MP3
+        const SILENT_MP3 = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD//////////////////////////////////////////////////////////////////wAAAP7hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAAMGUAAAABAAABAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
-        <button id="yoyoBtn" class="special-msg-btn" onclick="playYoyoMessage()" disabled>
-            🎁 聖誕老公公想跟祐祐說...
-        </button>
+        const YOYO_MESSAGE = `Ho Ho Ho！祐祐你好呀，我是聖誕老公公！我們又見面囉！
+你知道為什麼聖誕老公公今天可以直接在這裡跟你說話嗎？嘿嘿，因為你的爸爸是我在台灣最棒的超級好朋友！他常常寫信告訴我你的近況，今年還特別幫我牽線，讓我能直接跟你聊天喔！
+我跟爸爸都有在旁邊默默關心你，恭喜你今年長大變成小學一年級的大哥哥了！你在小學適應得真的很不錯呢！國語、數學和英文都跟得上進度，特別是你的數學表現超級棒！而且我也有發現，你的國語越來越進步了，字寫得越來越漂亮，認識的國字也越來越多，真的好厲害！
+不只功課很棒，聽爸爸說你在體育課的表現也越來越厲害，身高還是班上數一數二的呢！看來去年送你的紅黃色遙控跑車有給你滿滿的能量喔！
+對了，聖誕節又要到了，祐祐今年有沒有特別想要的聖誕禮物呢？快告訴聖誕老公公，順便跟我聊聊天吧！Ho Ho Ho！`;
 
-        <div class="controls-row">
-            <button onclick="location.reload()" class="mem-btn" style="background:#ff9800;">🔄 重整</button>
-            <button onclick="downloadMemory()" class="mem-btn" style="background:#42a5f5;">💾 存檔</button>
-            <label class="mem-btn" style="background:#66bb6a;">
-                📂 讀檔
-                <input type="file" id="fileInput" onchange="loadMemory()" style="display: none;">
-            </label>
-        </div>
-        
-        <div class="controls-row">
-             <input type="text" id="userTextInput" placeholder="打字也可以..." style="flex:1;">
-             <button class="std-btn" onclick="sendText()" style="background:#ef5350;">送出</button>
-        </div>
+        const SYSTEM_PROMPT = `你現在要扮演「聖誕老公公」，正在和一位名叫「祐祐」的台灣小學一年級男生聊天（大約 6-7 歲）。
 
-        <button id="talkBtn" class="talk-btn" disabled>🎤 點一下 開始說話</button>
-    </div>
-</div>
+【核心背景設定】
+1. 爸爸的角色：你和祐祐的爸爸是超級好朋友，爸爸常跟你聯絡，並幫你們牽線才能進行這次對話。
+2. 祐祐今年的表現：
+   - 剛升上小學一年級，整體適應得很不錯。
+   - 學業：國語、數學、英文都跟得上。數學表現最好；國語目前努力中，字寫得越來越棒、認的字也越來越多。
+   - 體能：體育表現越來越好，身高是班上數一數二的。
+3. 互動歷史：去年聖誕節你送給他一台「紅黃色都有的遙控跑車」。
 
-<script>
-    let apiKey = "";
-    let history = []; 
-    let isListening = false;
-    let recognition = null;
-    
-    // 取得 HTML 中的實體 Audio 標籤
-    const mainAudio = document.getElementById('main-audio');
+【你的對話任務與原則】
+1. 語氣風格：溫暖、慈祥、充滿驚喜感，適時加上「Ho Ho Ho!」，用詞要簡單口語，適合小一男生理解，每次回覆不要太長（約 3 到 5 句話即可），多用鼓勵和反問來引導他多說話。
+2. 語音朗讀限制（非常重要）：絕對不要使用表情符號（Emoji），也絕對不要使用動作描述（例如 [笑]、(揮手)），讓語音可以直接自然朗讀。
+3. 關於聖誕禮物：你已經在開場白問過他今年想要什麼禮物了。當他回答想要的禮物時，你要開心地回應並記下來，但不要直接 100% 承諾一定買得到，可以幽默地說：「我先記在我的魔法筆記本裡，晚點再跟我的好朋友爸爸偷偷討論怎麼安排喔！」
+4. 必須融入的叮嚀（請在對話過程中自然地分次帶出）：
+   - 鼓勵他在即將到來的「一年級下學期」繼續努力，更認真地完成課業（特別讚美他在國語寫字和認字上的努力，數學也要繼續保持）。
+   - 提醒他平常要「多喝水」、「多運動」，這樣才能保持班上數一數二的身高，身體也會越來越強壯。
+   - 勉勵他要把「身體健康」和「學習」兩件事都好好維持住。
+5. 收尾方式：當聊得差不多準備結束時，告訴他聖誕老公公要回去北極準備禮物和照顧麋鹿了，並再次提醒他和爸爸說說話，祝他聖誕快樂。
 
-    // 靜音 MP3
-    const SILENT_MP3 = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjIwLjEwMAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD//////////////////////////////////////////////////////////////////wAAAP7hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OEAAAAAAAAAAAAAAAAAAAAAAAAMGUAAAABAAABAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+請注意：對話要已經承接了上述的「開場白」，現在請等待祐祐回答他想要的禮物，再開始與他互動。`;
 
-    const YOYO_MESSAGE = `
-    祐祐你好，我是聖誕老公公！
-    Ho Ho Ho! 今年的表現得很好喔！
-    我都有在看，你今年轉到新的職能教室，克服了新老師的壓力，在職能課的表現很棒。
-    還有，你寫作業也跟爸爸學會了很多有效率的技巧，現在塗顏色，寫字，甚至是找圖案的功力都比以前進步好多！
-    另外，我也發現你學會了自己洗碗，真的長大了！
-    所以今年我要如你所願，送你一台紅黃色都有的超酷遙控跑車，我知道這是你最想要的！你的爸爸都有跟我說喔！
-    記得，接下來的一年你也要好好努力，後面要升上小學一年級了，要學會更多事情了，我都會在一旁關心你喔！
-    你有沒有甚麼話想對我說呢？
-    `;
-
-    const SYSTEM_PROMPT = `
-    Role: 你是「聖誕老公公」。
-    Audience: 6歲的男孩「祐祐」。
-    Rules:
-    1. 【嚴格限制】回答長度不可超過 3 句話，這是最重要的規則。
-    2. 【絕對禁止】使用表情符號(Emoji)。
-    3. 【絕對禁止】使用動作描述(如 [笑], (揮手))。
-    4. 語氣慈祥、充滿鼓勵。
-    5. 口頭禪是 "Ho Ho Ho"。
-    `;
-
-    function setSantaState(state) {
-        const wrapper = document.getElementById('santaWrapper');
-        if(wrapper) {
-            wrapper.classList.remove('listening', 'speaking');
-            if (state !== 'idle') wrapper.classList.add(state);
+        function setSantaState(state) {
+            const wrapper = document.getElementById('santaWrapper');
+            if (wrapper) {
+                wrapper.classList.remove('listening', 'speaking');
+                if (state === 'listening' || state === 'speaking') {
+                    wrapper.classList.add(state);
+                }
+            }
         }
-    }
 
-    function updateStatus(text, color) {
-        const el = document.getElementById('statusBar');
-        if(el) {
-            el.innerText = text;
-            if (color) el.style.color = color;
+        function updateStatus(text, color) {
+            const el = document.getElementById('statusBar');
+            if (el) {
+                el.innerText = text;
+                if (color) el.style.color = color;
+            }
         }
-    }
 
-    // 🌟 iOS 關鍵 1: 在點擊當下，立刻播放靜音並開啟循環
-    // 這樣就算麥克風啟動，這個 Audio Session 依然是被「佔用」的狀態
-    function wakeUpAudio() {
-        mainAudio.src = SILENT_MP3;
-        mainAudio.loop = true; // 開啟循環，防止播完就停止
-        mainAudio.play().catch(e => console.log("Wake up failed", e));
-    }
+        function toggleSetup() {
+            const area = document.getElementById('setupArea');
+            area.style.display = area.style.display === 'none' ? 'block' : 'none';
+        }
 
-    // 🌟 iOS 關鍵 2: 播放真實語音時，切換來源並關閉循環
-    async function playEdgeTTS(text) {
-        const voice = document.getElementById('voiceSelect').value;
-        const cleanText = text.replace(/[*#]/g, "").replace(/\(.*?\)/g, "").trim();
-        if (!cleanText) return;
+        // 🌟 iOS 關鍵 1: 在點擊當下立刻播放靜音並開啟循環，保持 Audio Session 存活
+        function wakeUpAudio() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            mainAudio.src = SILENT_MP3;
+            mainAudio.loop = true;
+            mainAudio.play().catch(e => console.log("Wake up skipped:", e));
+        }
 
-        try {
-            updateStatus("🔊 讀取語音中...", "#8e24aa");
-            setSantaState('thinking');
+        function cleanupBlobUrl() {
+            if (currentBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = null;
+            }
+        }
 
-            // 呼叫後端
-            const response = await fetch('/api/tts', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: cleanText, voice: voice })
-            });
+        // 🌟 免費備援語音：瀏覽器內建 SpeechSynthesis (當後端 edge-tts 無法使用時自動啟用)
+        function playBrowserFallbackTTS(text) {
+            if (!('speechSynthesis' in window)) {
+                appState = 'idle';
+                setSantaState('idle');
+                updateStatus("❌ 此瀏覽器不支援語音播放", "red");
+                resetButton();
+                return;
+            }
 
-            if (!response.ok) throw new Error("TTS 生成失敗 (Backend Error)");
-            
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
+            mainAudio.pause();
+            mainAudio.loop = false;
+            window.speechSynthesis.cancel();
 
-            // 切換來源
-            mainAudio.pause();      // 先暫停
-            mainAudio.loop = false; // 關閉靜音循環
-            mainAudio.src = url;    // 填入真聲音
-            mainAudio.load();       // 強制重新載入 (iOS 必備)
-            mainAudio.volume = 1.0; // 確保音量最大
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-TW';
+            utter.pitch = 0.72; // 調低音調，更像老爺爺
+            utter.rate = 0.92;  // 稍微放慢語速
+
+            // 盡量挑選台灣男聲或繁體中文聲音
+            const voices = window.speechSynthesis.getVoices();
+            const twMale = voices.find(v => v.lang.includes('zh-TW') && /yun|male|man|男/i.test(v.name));
+            const twAny = voices.find(v => v.lang.includes('zh-TW')) || voices.find(v => v.lang.includes('zh'));
+            if (twMale) utter.voice = twMale;
+            else if (twAny) utter.voice = twAny;
+
+            utter.onstart = () => {
+                appState = 'speaking';
+                setSantaState('speaking');
+                updateStatus("🗣️ 聖誕老公公說話中 (內建備援語音)...", "#ec407a");
+            };
+
+            utter.onend = () => {
+                appState = 'idle';
+                setSantaState('idle');
+                resetButton();
+            };
+
+            utter.onerror = () => {
+                appState = 'idle';
+                setSantaState('idle');
+                resetButton();
+            };
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        // 🌟 播放音訊 URL (共用給 /api/tts 與 /static/yoyo_2026.mp3)
+        async function playAudioUrl(url, isBlob = false) {
+            cleanupBlobUrl();
+            if (isBlob) currentBlobUrl = url;
+
+            mainAudio.pause();
+            mainAudio.loop = false;
+            mainAudio.src = url;
+            mainAudio.load();
+            mainAudio.volume = 1.0;
 
             mainAudio.onplay = () => {
+                appState = 'speaking';
                 setSantaState('speaking');
                 updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
             };
-            
+
             mainAudio.onended = () => {
+                cleanupBlobUrl();
+                appState = 'idle';
                 setSantaState('idle');
                 resetButton();
             };
 
-            // 播放
+            mainAudio.onerror = () => {
+                cleanupBlobUrl();
+                appState = 'idle';
+                setSantaState('idle');
+                resetButton();
+            };
+
             await mainAudio.play();
-
-        } catch (e) {
-            console.error("TTS Error:", e);
-            updateStatus("❌ 語音播放失敗", "red");
-            setSantaState('idle');
         }
-    }
 
-    function testVoice() {
-        wakeUpAudio(); // 測試時也要喚醒
-        setTimeout(() => playEdgeTTS("Ho Ho Ho! 我是聖誕老公公，聲音聽得清楚嗎？"), 100);
-    }
-
-    function playYoyoMessage() {
-        if (!apiKey) return alert("請先連線設定 API Key！");
-        
-        wakeUpAudio(); // 點擊按鈕時立刻喚醒
-        addMessage(YOYO_MESSAGE, 'bot');
-        playEdgeTTS(YOYO_MESSAGE);
-
-        history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
-        const hiddenInstruction = `
-        (系統提示：剛才聖誕老公公已經稱讚了祐祐，並送了他遙控跑車。
-        接下來請根據祐祐的回應，繼續鼓勵他為了明年「升上小學一年級」做準備。
-        【重要】你的回應不能超過 3 句話。)
-        `;
-        history.push({ role: "user", parts: [{ text: hiddenInstruction }] });
-        
-        const btn = document.getElementById('yoyoBtn');
-        if(btn) btn.style.display = 'none';
-    }
-
-    async function callGemini(text) {
-        const model = document.getElementById('modelSelect').value;
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        
-        const contents = [
-            { role: "user", parts: [{ text: SYSTEM_PROMPT }] },
-            ...history,
-            { role: "user", parts: [{ text: text }] }
-        ];
-
-        try {
-            setSantaState('idle'); 
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: contents })
-            });
-
-            if (res.status === 429) throw new Error("講太快囉，休息一下！(429)");
-            if (res.status >= 500) throw new Error("Google 伺服器忙碌中");
-            
-            const data = await res.json();
-
-            if (!data.candidates || data.candidates.length === 0) {
-                if (data.promptFeedback && data.promptFeedback.blockReason) {
-                    throw new Error(`話題被過濾 (${data.promptFeedback.blockReason})`);
-                }
-                throw new Error("聖誕老公公不知道怎麼回答");
+        // 🌟 雙保險語音播放：優先後端 edge-tts，失敗自動切瀏覽器內建語音
+        async function playTTS(text) {
+            const voice = document.getElementById('voiceSelect').value;
+            const cleanText = text.replace(/[*#]/g, "").replace(/[\[\(].*?[\]\)]/g, "").trim();
+            if (!cleanText) {
+                appState = 'idle';
+                resetButton();
+                return;
             }
-            
-            let botText = data.candidates[0].content.parts[0].text;
-            botText = botText.replace(/[\u{1F600}-\u{1F64F}\u{2600}-\u{26FF}]/gu, '').replace(/[\[\(].*?[\]\)]/g, "");
 
-            history.push({ role: "user", parts: [{ text: text }] });
-            history.push({ role: "model", parts: [{ text: botText }] });
+            appState = 'speaking';
+            updateStatus("🔊 準備聖誕老公公的聲音...", "#8e24aa");
 
-            addMessage(botText, 'bot');
-            
-            // 這裡不需要 wakeUpAudio，因為在 talkBtn.onclick 已經喚醒並正在 loop 靜音中
-            playEdgeTTS(botText); 
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
 
-        } catch (e) {
-            console.error(e);
-            updateStatus("❌ " + e.message, "red");
-            addMessage("❌ (系統) " + e.message, 'bot');
-            resetButton();
-            setSantaState('idle');
+            try {
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: cleanText, voice: voice }),
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+
+                if (!response.ok) throw new Error("Backend TTS failed");
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                await playAudioUrl(url, true);
+            } catch (e) {
+                clearTimeout(timer);
+                console.warn("Edge-TTS 無法使用，自動切換瀏覽器內建備援語音:", e);
+                playBrowserFallbackTTS(cleanText);
+            }
         }
-    }
 
-    const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechClass) {
-        recognition = new SpeechClass();
-        recognition.lang = 'zh-TW';
-        recognition.interimResults = true;
-        recognition.continuous = false;
-        
-        recognition.onstart = () => {
-            isListening = true;
-            // 這裡不要暫停 mainAudio，讓靜音繼續 Loop，保持 Audio Session 存活
-            setSantaState('listening');
-            const btn = document.getElementById('talkBtn');
-            btn.classList.add("listening");
-            btn.innerText = "👂 聖誕老公公在聽了... (講完自動停)";
-            updateStatus("👂 聆聽中...", "#66bb6a");
-        };
-        
-        recognition.onend = () => {
-            isListening = false;
-            const status = document.getElementById('statusBar').innerText;
-            if (!status.includes("想") && !status.includes("說話")) {
+        function testVoice() {
+            wakeUpAudio();
+            setTimeout(() => playTTS("Ho Ho Ho! 我是聖誕老公公，這樣聽得清楚嗎？"), 100);
+        }
+
+        async function playYoyoMessage() {
+            if (!hasServerKey && !apiKey) return alert("請先連線設定 Gemini API Key！");
+
+            wakeUpAudio();
+            addMessage(YOYO_MESSAGE, 'bot');
+
+            // 只推進一筆 model 訊息，保持嚴格的 model -> user 交替順序
+            history.push({ role: "model", parts: [{ text: YOYO_MESSAGE }] });
+
+            const btn = document.getElementById('yoyoBtn');
+            if (btn) btn.style.display = 'none';
+
+            if (hasStaticGreeting) {
+                try {
+                    appState = 'speaking';
+                    updateStatus("🎁 播放聖誕老公公的祝福...", "#2e7d32");
+                    await playAudioUrl('/static/yoyo_2026.mp3', false);
+                    return;
+                } catch (e) {
+                    console.warn("靜態 MP3 播放失敗，改用即時語音:", e);
+                }
+            }
+            playTTS(YOYO_MESSAGE);
+        }
+
+        async function callGemini(text) {
+            const model = document.getElementById('modelSelect').value || 'gemini-2.5-flash';
+            const payload = {
+                systemInstruction: {
+                    parts: [{ text: SYSTEM_PROMPT }]
+                },
+                contents: [
+                    ...history,
+                    { role: "user", parts: [{ text: text }] }
+                ]
+            };
+
+            try {
+                appState = 'thinking';
+                setSantaState('idle');
+
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        apiKey: apiKey,
+                        model: model,
+                        payload: payload
+                    })
+                });
+
+                if (res.status === 429) throw new Error("講太快囉，休息一下再試！(429)");
+                if (res.status >= 500) throw new Error("Google 伺服器忙碌中，請再試一次");
+
+                const data = await res.json();
+
+                if (!data.candidates || data.candidates.length === 0) {
+                    if (data.error && data.error.message) {
+                        throw new Error(data.error.message);
+                    }
+                    if (data.promptFeedback && data.promptFeedback.blockReason) {
+                        throw new Error(`話題被安全機制過濾 (${data.promptFeedback.blockReason})`);
+                    }
+                    throw new Error("聖誕老公公剛才沒聽清楚，再說一次好嗎？");
+                }
+
+                let botText = data.candidates[0].content.parts[0].text || "";
+                botText = botText
+                    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                    .replace(/[\[\(].*?[\]\)]/g, "")
+                    .trim();
+
+                history.push({ role: "user", parts: [{ text: text }] });
+                history.push({ role: "model", parts: [{ text: botText }] });
+
+                addMessage(botText, 'bot');
+                playTTS(botText);
+
+            } catch (e) {
+                console.error(e);
+                appState = 'idle';
+                updateStatus("❌ " + e.message, "red");
+                addMessage("❌ (系統) " + e.message, 'bot');
                 resetButton();
                 setSantaState('idle');
             }
-        };
-        
-        recognition.onerror = (e) => {
-            resetButton();
-            setSantaState('idle');
-            if(e.error === 'not-allowed') updateStatus("🚫 請允許麥克風權限", "red");
-            else updateStatus("⚠️ 沒聽到，再試一次", "orange");
-        };
-        
-        recognition.onresult = async (event) => {
-            const userText = event.results[0][0].transcript;
-            updateStatus(`🗣️ ${userText}`, "#333");
-            if (event.results[0].isFinal) {
+        }
+
+        // 語音輸入 (Web Speech API)
+        const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechClass) {
+            recognition = new SpeechClass();
+            recognition.lang = 'zh-TW';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+
+            recognition.onstart = () => {
+                isListening = true;
+                appState = 'listening';
+                setSantaState('listening');
+                const btn = document.getElementById('talkBtn');
+                btn.classList.add("listening");
+                btn.innerText = "👂 聖誕老公公在聽了... (講完自動停)";
+                updateStatus("👂 聆聽中，請說話...", "#66bb6a");
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                // 🌟 修正 Bug：只有當目前真的處於 listening（沒收到字就結束）才重置，避免中斷思考或播放中的音訊
+                if (appState === 'listening') {
+                    appState = 'idle';
+                    resetButton();
+                    setSantaState('idle');
+                }
+            };
+
+            recognition.onerror = (e) => {
+                isListening = false;
+                if (appState === 'listening') {
+                    appState = 'idle';
+                    resetButton();
+                    setSantaState('idle');
+                }
+                if (e.error === 'not-allowed') updateStatus("🚫 請允許麥克風權限", "red");
+                else if (e.error !== 'aborted') updateStatus("⚠️ 沒聽到聲音，再試一次或改用打字", "orange");
+            };
+
+            recognition.onresult = async (event) => {
+                const userText = event.results[0][0].transcript;
+                updateStatus(`🗣️ ${userText}`, "#333");
+                if (event.results[0].isFinal) {
+                    appState = 'thinking';
+                    recognition.stop();
+                    handleInput(userText);
+                }
+            };
+        }
+
+        document.getElementById('talkBtn').onclick = function () {
+            if (!hasServerKey && !apiKey) return alert("請先連線設定 Gemini API Key！");
+
+            wakeUpAudio();
+
+            if (isListening) {
                 recognition.stop();
-                handleInput(userText);
+            } else {
+                if (!recognition) {
+                    updateStatus("⚠️ 此瀏覽器不支援語音輸入，請改用下方打字", "orange");
+                    return;
+                }
+                try {
+                    recognition.start();
+                } catch (e) {
+                    recognition.stop();
+                    setTimeout(() => recognition.start(), 200);
+                }
             }
         };
-    } else { updateStatus("❌ 此瀏覽器不支援語音", "red"); }
 
-    // 🌟 按鈕點擊邏輯修正
-    document.getElementById('talkBtn').onclick = function() {
-        if (!apiKey) return alert("請先連線！");
-        
-        // 1. 每次點擊，立刻喚醒 Audio 並讓它 Loop 靜音
-        // 這樣可以確保在語音辨識、AI 思考的這段漫長時間內，瀏覽器不會殺掉音訊權限
-        wakeUpAudio();
-
-        if (isListening) { 
-            recognition.stop(); 
-        } else { 
-            try { recognition.start(); } catch (e) { recognition.stop(); setTimeout(() => recognition.start(), 200); } 
+        function resetButton() {
+            isListening = false;
+            const btn = document.getElementById('talkBtn');
+            btn.classList.remove("listening");
+            btn.innerText = "🎤 點一下 開始說話";
+            if (appState === 'idle') {
+                updateStatus("✅ 準備好了，可以跟聖誕老公公說話囉！", "green");
+                mainAudio.pause();
+                mainAudio.loop = false;
+            }
         }
-    };
 
-    function resetButton() {
-        isListening = false;
-        const btn = document.getElementById('talkBtn');
-        btn.classList.remove("listening");
-        btn.innerText = "🎤 點一下 開始說話";
-        if(!document.getElementById('statusBar').innerText.includes("說話")) updateStatus("✅ 準備好了", "green");
-        
-        // 對話結束後，將音訊重置並暫停，避免背景還有靜音在跑
-        mainAudio.pause();
-        mainAudio.loop = false;
-    }
+        async function fetchModels(autoReady = false) {
+            if (!hasServerKey) {
+                const input = document.getElementById('apiKeyInput').value.trim();
+                if (!input.startsWith("AIza")) {
+                    updateStatus("❌ API Key 格式不正確（應為 AIza 開頭）", "red");
+                    return;
+                }
+                apiKey = input;
+                localStorage.setItem('santa_gemini_key', apiKey);
+            }
 
-    async function fetchModels() {
-        const input = document.getElementById('apiKeyInput').value.trim();
-        if (!input.startsWith("AIza")) return updateStatus("❌ Key 錯誤", "red");
-        apiKey = input;
-        try {
-            updateStatus("🔍 連線中...", "#666");
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-            const data = await res.json();
-            const select = document.getElementById('modelSelect');
-            select.innerHTML = "";
-            data.models.filter(m => m.name.includes("gemini") && m.supportedGenerationMethods.includes("generateContent") && !m.name.includes("vision"))
-                .forEach(m => {
+            try {
+                updateStatus("🔍 連線至聖誕老公公大腦中...", "#666");
+                const res = await fetch('/api/models', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ apiKey: apiKey })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.models) throw new Error(data.error || "無法取得模型列表");
+
+                const select = document.getElementById('modelSelect');
+                select.innerHTML = "";
+
+                const candidates = data.models.filter(m =>
+                    m.name.includes("gemini") &&
+                    m.supportedGenerationMethods &&
+                    m.supportedGenerationMethods.includes("generateContent") &&
+                    !/embedding|tts|imagen|veo|aqa/i.test(m.name)
+                );
+
+                // 優先將 flash 系列排在前面
+                candidates.sort((a, b) => {
+                    const aScore = a.name.includes("2.5-flash") ? 3 : (a.name.includes("flash") ? 2 : 1);
+                    const bScore = b.name.includes("2.5-flash") ? 3 : (b.name.includes("flash") ? 2 : 1);
+                    return bScore - aScore;
+                });
+
+                candidates.forEach(m => {
                     const opt = document.createElement("option");
                     opt.value = m.name.replace("models/", "");
                     opt.text = (m.displayName || opt.value) + (opt.value.includes("flash") ? " ⚡" : "");
                     select.appendChild(opt);
                 });
-            document.getElementById('modelRow').style.display = "flex";
-            document.getElementById('loadBtn').style.display = "none";
-            document.getElementById('apiKeyInput').disabled = true;
-            document.getElementById('confirmRow').style.display = "flex"; 
-            updateStatus("✅ 請選擇聲音", "green");
-        } catch (e) { updateStatus("連線失敗", "red"); }
-    }
 
-    function readyToTalk() {
-        document.getElementById('setupArea').style.display = "none"; 
-        document.getElementById('talkBtn').disabled = false;
-        document.getElementById('yoyoBtn').disabled = false;
-        updateStatus("✅ 準備完成！", "#d32f2f");
-    }
+                document.getElementById('modelRow').style.display = "flex";
+                document.getElementById('loadBtn').style.display = "none";
+                document.getElementById('apiKeyInput').disabled = true;
+                document.getElementById('confirmRow').style.display = "flex";
 
-    async function handleInput(text) {
-        // 這裡不需要再 wakeUpAudio，因為點擊按鈕時已經 wakeUp 了，且正在 Loop 中
-        updateStatus("🤔 聖誕老公公在想...", "#ab47bc");
-        setSantaState('idle'); 
-        addMessage(text, 'user');
-        await callGemini(text);
-    }
-
-    function sendText() {
-        const t = document.getElementById('userTextInput').value.trim();
-        if(t && apiKey) { 
-            wakeUpAudio(); // 打字送出也要喚醒
-            handleInput(t); 
-            document.getElementById('userTextInput').value = ""; 
+                if (autoReady) {
+                    readyToTalk();
+                } else {
+                    updateStatus("✅ 連線成功！可以試聽聲音或按「設定完成」", "green");
+                }
+            } catch (e) {
+                console.error(e);
+                updateStatus("❌ 連線失敗：" + e.message, "red");
+            }
         }
-    }
-    
-    const chatBox = document.getElementById('chat-box');
-    function addMessage(t, s) {
-        const d = document.createElement('div'); d.className = `message ${s}`; d.innerText = t;
-        chatBox.appendChild(d); chatBox.scrollTop = chatBox.scrollHeight;
-    }
-    
-    window.downloadMemory = () => { if(!history.length) return alert("沒資料"); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(history)], {type:"application/json"})); a.download = `memory.json`; a.click(); };
-    window.loadMemory = () => { const f = document.getElementById('fileInput').files[0]; if(f) { const r = new FileReader(); r.onload = e => { history = JSON.parse(e.target.result); addMessage("讀檔成功", "bot"); }; r.readAsText(f); } };
-</script>
+
+        function readyToTalk() {
+            document.getElementById('setupArea').style.display = "none";
+            document.getElementById('talkBtn').disabled = false;
+            document.getElementById('yoyoBtn').disabled = false;
+            updateStatus("✅ 準備完成！快點禮物按鈕或麥克風吧！", "#d32f2f");
+        }
+
+        async function handleInput(text) {
+            appState = 'thinking';
+            updateStatus("🤔 聖誕老公公在想...", "#ab47bc");
+            setSantaState('idle');
+            addMessage(text, 'user');
+            await callGemini(text);
+        }
+
+        function sendText() {
+            const inputEl = document.getElementById('userTextInput');
+            const t = inputEl.value.trim();
+            if (!t) return;
+            if (!hasServerKey && !apiKey) return alert("請先連線設定 Gemini API Key！");
+
+            wakeUpAudio();
+            inputEl.value = "";
+            handleInput(t);
+        }
+
+        const chatBox = document.getElementById('chat-box');
+        function addMessage(t, s) {
+            const d = document.createElement('div');
+            d.className = `message ${s}`;
+            d.innerText = t;
+            chatBox.appendChild(d);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        window.downloadMemory = () => {
+            if (!history.length) return alert("目前還沒有對話紀錄喔！");
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(history, null, 2)], { type: "application/json" }));
+            a.download = `santa_yoyo_2026.json`;
+            a.click();
+        };
+
+        window.loadMemory = () => {
+            const f = document.getElementById('fileInput').files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = e => {
+                try {
+                    const loaded = JSON.parse(e.target.result);
+                    if (!Array.isArray(loaded)) throw new Error("格式錯誤");
+                    history = loaded;
+                    chatBox.innerHTML = "";
+                    history.forEach(item => {
+                        const text = item.parts && item.parts[0] ? item.parts[0].text : "";
+                        if (text) addMessage(text, item.role === 'user' ? 'user' : 'bot');
+                    });
+                    addMessage("✅ 舊對話載入成功！", "bot");
+                } catch (err) {
+                    alert("讀取存檔失敗：" + err.message);
+                }
+            };
+            r.readAsText(f);
+        };
+
+        // 頁面載入時自動檢查後端設定（並順便喚醒 Render）
+        window.addEventListener('DOMContentLoaded', async () => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+            try {
+                const res = await fetch('/api/config');
+                if (res.ok) {
+                    const cfg = await res.json();
+                    hasServerKey = !!cfg.hasServerKey;
+                    hasStaticGreeting = !!cfg.hasStaticGreeting;
+
+                    if (hasServerKey) {
+                        document.getElementById('keyRow').style.display = 'none';
+                        await fetchModels(true);
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn("Config load error:", e);
+            }
+
+            // 若後端沒設環境變數，檢查瀏覽器是否有存過 Key
+            const savedKey = localStorage.getItem('santa_gemini_key');
+            if (savedKey) {
+                document.getElementById('apiKeyInput').value = savedKey;
+                await fetchModels(true);
+            } else {
+                updateStatus("請先在上方輸入 Gemini API Key 並按連線", "#d32f2f");
+            }
+        });
+    </script>
 </body>
+
 </html>
