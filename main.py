@@ -9,6 +9,8 @@ app = Flask(__name__)
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 STATIC_GREETING_PATH = os.path.join(app.root_path, "static", "yoyo_2026.mp3")
+TTS_CACHE = {}
+TTS_CACHE_MAX = 20
 
 
 @app.route("/api/config", methods=["GET"])
@@ -82,6 +84,10 @@ def tts():
 
     print(f"[生成語音] 角色:{voice} | 長度:{len(text)}")
 
+    cache_key = (text, voice, rate, pitch)
+    if cache_key in TTS_CACHE:
+        return send_file(io.BytesIO(TTS_CACHE[cache_key]), mimetype="audio/mpeg", download_name="tts.mp3")
+
     try:
         mp3_fp = io.BytesIO()
 
@@ -96,8 +102,12 @@ def tts():
         if mp3_fp.tell() == 0:
             raise RuntimeError("No audio data received from edge-tts")
 
-        mp3_fp.seek(0)
-        return send_file(mp3_fp, mimetype="audio/mpeg", download_name="tts.mp3")
+        audio_bytes = mp3_fp.getvalue()
+        if len(TTS_CACHE) >= TTS_CACHE_MAX:
+            TTS_CACHE.pop(next(iter(TTS_CACHE)))
+        TTS_CACHE[cache_key] = audio_bytes
+
+        return send_file(io.BytesIO(audio_bytes), mimetype="audio/mpeg", download_name="tts.mp3")
 
     except Exception as e:
         print(f"TTS 錯誤: {e}")
