@@ -119,17 +119,20 @@ def tts():
             for attempt in range(2):
                 buf = io.BytesIO()
                 try:
-                    communicate = edge_tts.Communicate(chunk_text, voice, rate=rate, pitch=pitch)
-                    async for item in communicate.stream():
-                        if item["type"] == "audio":
-                            buf.write(item["data"])
+                    async def _stream():
+                        communicate = edge_tts.Communicate(chunk_text, voice, rate=rate, pitch=pitch)
+                        async for item in communicate.stream():
+                            if item["type"] == "audio":
+                                buf.write(item["data"])
+
+                    await asyncio.wait_for(_stream(), timeout=7.0)
                     if buf.tell() > 0:
                         return buf.getvalue()
                     last_err = RuntimeError("Empty audio chunk")
                 except Exception as exc:
                     last_err = exc
                     if attempt == 0:
-                        await asyncio.sleep(0.25)
+                        await asyncio.sleep(0.3)
             raise last_err
 
         async def generate_all():

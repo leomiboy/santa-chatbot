@@ -422,9 +422,17 @@
             padding-bottom: 3px;
         }
 
-        .debug-log-err { color: #fca5a5; }
-        .debug-log-ok { color: #86efac; }
-        .debug-log-warn { color: #fde047; }
+        .debug-log-err {
+            color: #fca5a5;
+        }
+
+        .debug-log-ok {
+            color: #86efac;
+        }
+
+        .debug-log-warn {
+            color: #fde047;
+        }
 
         .debug-actions {
             display: flex;
@@ -841,7 +849,7 @@
 3. 互動歷史：去年聖誕節你送給他一台「紅黃色都有的遙控跑車」。
 
 【你的對話任務與原則】
-1. 語氣風格與長度（非常重要）：溫暖、慈祥、充滿驚喜感，適時加上「Ho Ho Ho!」，用詞簡單口語適合小一男生。為了讓語音生成更快更順暢，每次回覆「嚴格限制最多 2 句話、總字數控制在 50 個中文字以內」，一次只接續一個重點或小問題引導他說話即可，千萬不要長篇大論！
+1. 語氣風格：溫暖、慈祥、充滿驚喜感，適時加上「Ho Ho Ho!」，用詞要簡單口語，適合小一男生理解，每次回覆不要太長（約 3 到 5 句話即可），多用鼓勵和反問來引導他多說話。
 2. 語音朗讀限制（非常重要）：絕對不要使用表情符號（Emoji），也絕對不要使用動作描述（例如 [笑]、(揮手)），讓語音可以直接自然朗讀。
 3. 關於聖誕禮物：你已經在開場白問過他今年想要什麼禮物了。當他回答想要的禮物時，你要開心地回應並記下來，但不要直接 100% 承諾一定買得到，可以幽默地說：「我先記在我的魔法筆記本裡，晚點再跟我的好朋友爸爸偷偷討論怎麼安排喔！」
 4. 必須融入的叮嚀（請在對話過程中自然地分次帶出）：
@@ -949,7 +957,7 @@
             if (!Ctx) return null;
             if (!audioCtx) audioCtx = new Ctx();
             if (audioCtx.state === 'suspended') {
-                audioCtx.resume().catch(() => {});
+                audioCtx.resume().catch(() => { });
             }
             return audioCtx;
         }
@@ -964,7 +972,7 @@
                     src.buffer = silentBuf;
                     src.connect(ctx.destination);
                     src.start(0);
-                } catch (e) {}
+                } catch (e) { }
             }
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
@@ -972,11 +980,18 @@
                 unlockUtter.volume = 0;
                 window.speechSynthesis.speak(unlockUtter);
             }
+            mainAudio.onplay = null;
+            mainAudio.onended = null;
+            mainAudio.onerror = null;
             mainAudio.src = SILENT_MP3;
             mainAudio.loop = true;
             mainAudio.play()
                 .then(() => logVoiceDebug('wakeUpAudio: 靜音保活啟動成功', 'ok'))
-                .catch(e => logVoiceDebug(`wakeUpAudio: 靜音播放被阻擋 (${e.name}: ${e.message})`, 'warn'));
+                .catch(e => {
+                    if (e.name !== 'AbortError') {
+                        logVoiceDebug(`wakeUpAudio: 靜音播放被阻擋 (${e.name}: ${e.message})`, 'warn');
+                    }
+                });
         }
 
         function cleanupBlobUrl() {
@@ -1070,6 +1085,9 @@
                 resetButton();
                 return;
             }
+            mainAudio.onplay = null;
+            mainAudio.onended = null;
+            mainAudio.onerror = null;
             mainAudio.pause();
             mainAudio.loop = false;
             window.speechSynthesis.cancel();
@@ -1255,11 +1273,7 @@
                 contents: [
                     ...history,
                     { role: "user", parts: [{ text: text }] }
-                ],
-                generationConfig: {
-                    maxOutputTokens: 180,
-                    temperature: 0.8
-                }
+                ]
             };
 
             try {
