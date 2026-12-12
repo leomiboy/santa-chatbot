@@ -10,7 +10,8 @@ app = Flask(__name__)
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 STATIC_GREETING_PATH = os.path.join(app.root_path, "static", "yoyo_2026.mp3")
-TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip()
+TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts").strip()
+TTS_FALLBACK_MODEL = "gemini-2.5-flash-preview-tts"
 TTS_CACHE = {}
 TTS_CACHE_MAX = 20
 
@@ -95,9 +96,8 @@ def tts():
         audio_bytes, mime = TTS_CACHE[cache_key]
         return send_file(io.BytesIO(audio_bytes), mimetype=mime, download_name="tts.wav")
 
-    payload = {
-        "contents": [{"parts": [{"text": text}]}],
-        "generationConfig": {
+    def call_tts_model(model_name, include_style=True):
+        gen_cfg = {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
                 "voiceConfig": {
@@ -106,14 +106,26 @@ def tts():
                     }
                 }
             },
-        },
-    }
+        }
+        if include_style:
+            gen_cfg["speechMetadata"] = {
+                "style": "Warm, cheerful, gentle Santa Claus grandfather tone in Taiwan Mandarin"
+            }
+        payload = {
+            "contents": [{"parts": [{"text": text}]}],
+            "generationConfig": gen_cfg,
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+        return requests.post(url, json=payload, timeout=40)
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{TTS_MODEL}:generateContent?key={api_key}"
-    print(f"[Gemini TTS] 聲音:{voice} | 長度:{len(text)}")
+    print(f"[Gemini TTS] 模型:{TTS_MODEL} | 聲音:{voice} | 長度:{len(text)}")
 
     try:
-        res = requests.post(url, json=payload, timeout=40)
+        res = call_tts_model(TTS_MODEL, include_style=True)
+        if res.status_code in (400, 404):
+            print(f"{TTS_MODEL} 回傳 {res.status_code}，改試 {TTS_FALLBACK_MODEL}")
+            res = call_tts_model(TTS_FALLBACK_MODEL, include_style=False)
+
         if res.status_code != 200:
             print(f"Gemini TTS API 錯誤 ({res.status_code}): {res.text[:300]}")
             return res.text, res.status_code

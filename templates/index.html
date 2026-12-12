@@ -755,8 +755,31 @@
             area.style.display = area.style.display === 'none' ? 'block' : 'none';
         }
 
-        // 🌟 iOS 關鍵 1: 在點擊當下立刻播放靜音並開啟循環，同時解鎖 speechSynthesis
+        let audioCtx = null;
+        let activeBufferSource = null;
+
+        function ensureAudioContext() {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            if (!audioCtx) audioCtx = new Ctx();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        // 🌟 iOS 關鍵 1: 在點擊當下立刻解鎖 AudioContext、Audio 標籤與 speechSynthesis
         function wakeUpAudio() {
+            const ctx = ensureAudioContext();
+            if (ctx) {
+                try {
+                    const silentBuf = ctx.createBuffer(1, 1, 22050);
+                    const src = ctx.createBufferSource();
+                    src.buffer = silentBuf;
+                    src.connect(ctx.destination);
+                    src.start(0);
+                } catch (e) {}
+            }
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
                 const unlockUtter = new SpeechSynthesisUtterance("");
@@ -899,7 +922,44 @@
             });
         }
 
-        async function fetchTtsBlobUrl(chunk, voice, timeoutMs = 15000) {
+        // 🌟 用 Web Audio API 播放 WAV ArrayBuffer（徹底避開 iOS Safari <audio> 播 WAV blob 失敗問題）
+        async function playAudioBuffer(arrayBuffer) {
+            const ctx = ensureAudioContext();
+            if (!ctx) {
+                const blob = new Blob([arrayBuffer], { type: 'audio/wav' });
+                return await playAudioUrl(URL.createObjectURL(blob), true);
+            }
+            if (ctx.state === 'suspended') {
+                await ctx.resume();
+            }
+            if (activeBufferSource) {
+                try { activeBufferSource.stop(); } catch (e) {}
+                activeBufferSource = null;
+            }
+
+            mainAudio.pause();
+            mainAudio.loop = false;
+
+            const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+            return new Promise((resolve) => {
+                const source = ctx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(ctx.destination);
+                activeBufferSource = source;
+
+                appState = 'speaking';
+                setSantaState('speaking');
+                updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
+
+                source.onended = () => {
+                    if (activeBufferSource === source) activeBufferSource = null;
+                    resolve();
+                };
+                source.start(0);
+            });
+        }
+
+        async function fetchTtsArrayBuffer(chunk, voice, timeoutMs = 35000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
@@ -913,8 +973,7 @@
                     const errText = await response.text().catch(() => "");
                     throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 60)}`);
                 }
-                const blob = await response.blob();
-                return URL.createObjectURL(blob);
+                return await response.arrayBuffer();
             } finally {
                 clearTimeout(timer);
             }
@@ -928,7 +987,7 @@
             const voice = document.getElementById('voiceSelect').value;
             if (preloadYoyoPromise && preloadYoyoVoice === voice) return;
             preloadYoyoVoice = voice;
-            preloadYoyoPromise = fetchTtsBlobUrl(YOYO_MESSAGE, voice, 45000).catch(err => {
+            preloadYoyoPromise = fetchTtsArrayBuffer(YOYO_MESSAGE, voice, 45000).catch(err => {
                 console.warn("背景預載開場白失敗:", err);
                 preloadYoyoPromise = null;
                 return null;
@@ -949,8 +1008,8 @@
             updateStatus("🔊 準備聖誕老公公的聲音...", "#8e24aa");
 
             try {
-                const url = await fetchTtsBlobUrl(cleanText, voice, 35000);
-                await playAudioUrl(url, true);
+                const buf = await fetchTtsArrayBuffer(cleanText, voice, 35000);
+                await playAudioBuffer(buf);
                 appState = 'idle';
                 setSantaState('idle');
                 resetButton();
@@ -996,9 +1055,9 @@
                 try {
                     appState = 'speaking';
                     updateStatus("🎁 準備聖誕老公公的祝福...", "#2e7d32");
-                    const preloadedUrl = await preloadYoyoPromise;
-                    if (preloadedUrl) {
-                        await playAudioUrl(preloadedUrl, true);
+                    const preloadedBuf = await preloadYoyoPromise;
+                    if (preloadedBuf) {
+                        await playAudioBuffer(preloadedBuf);
                         appState = 'idle';
                         setSantaState('idle');
                         resetButton();
