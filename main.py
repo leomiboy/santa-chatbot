@@ -95,14 +95,8 @@ def tts():
         audio_bytes, mime = TTS_CACHE[cache_key]
         return send_file(io.BytesIO(audio_bytes), mimetype=mime, download_name="tts.wav")
 
-    prompt = (
-        "請用慈祥、溫暖、充滿喜悅與鼓勵的聖誕老公公語氣，以自然流暢的台灣繁體中文朗讀以下內容，"
-        "遇到 Ho Ho Ho 時要開朗有精神：\n\n"
-        f"{text}"
-    )
-
     payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
+        "contents": [{"parts": [{"text": text}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {

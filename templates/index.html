@@ -755,10 +755,13 @@
             area.style.display = area.style.display === 'none' ? 'block' : 'none';
         }
 
-        // 🌟 iOS 關鍵 1: 在點擊當下立刻播放靜音並開啟循環，保持 Audio Session 存活
+        // 🌟 iOS 關鍵 1: 在點擊當下立刻播放靜音並開啟循環，同時解鎖 speechSynthesis
         function wakeUpAudio() {
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
+                const unlockUtter = new SpeechSynthesisUtterance("");
+                unlockUtter.volume = 0;
+                window.speechSynthesis.speak(unlockUtter);
             }
             mainAudio.src = SILENT_MP3;
             mainAudio.loop = true;
@@ -906,7 +909,10 @@
                     body: JSON.stringify({ text: chunk, voice: voice, apiKey: apiKey }),
                     signal: controller.signal
                 });
-                if (!response.ok) throw new Error("Backend TTS failed");
+                if (!response.ok) {
+                    const errText = await response.text().catch(() => "");
+                    throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 60)}`);
+                }
                 const blob = await response.blob();
                 return URL.createObjectURL(blob);
             } finally {
@@ -949,7 +955,8 @@
                 setSantaState('idle');
                 resetButton();
             } catch (e) {
-                console.warn("Edge-TTS 無法使用，切換瀏覽器內建備援語音:", e);
+                console.warn("雲端 TTS 失敗，切換瀏覽器內建備援語音:", e);
+                updateStatus(`⚠️ 雲端語音失敗 (${e.message})，改用內建語音...`, "orange");
                 await playBrowserFallbackTTSChunks(splitTextForTTS(cleanText));
             }
         }
@@ -1297,8 +1304,8 @@
                     }
                 }
             } catch (e) {
-                console.warn("Config load error:", e);
-            }
+                console.warn("Config load error:",
+     }
 
             // 若後端沒設環境變數，檢查瀏覽器是否有存過 Key
             const savedKey = localStorage.getItem('santa_gemini_key');
