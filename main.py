@@ -1,5 +1,6 @@
 import os
 import io
+import re
 import asyncio
 import requests
 from flask import Flask, request, send_file, render_template, jsonify
@@ -61,9 +62,30 @@ def chat():
         return jsonify({"error": str(e)}), 502
 
 
+def split_text_chunks(text, max_len=90):
+    """Split long text into short chunks so edge-tts doesn't drop the WebSocket (1006)."""
+    paragraphs = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
+    chunks = []
+    for p in paragraphs:
+        if len(p) <= max_len:
+            chunks.append(p)
+            continue
+        parts = [s.strip() for s in re.split(r"(?<=[。！？!?])", p) if s.strip()]
+        buf = ""
+        for part in parts:
+            if len(buf) + len(part) > max_len and buf:
+                chunks.append(buf)
+                buf = part
+            else:
+                buf += part
+        if buf:
+            chunks.append(buf)
+    return chunks or [text]
+
+
 @app.route("/api/tts", methods=["GET", "POST"])
 def tts():
-    """Generate MP3 speech via edge-tts with in-memory cache."""
+    """Generate MP3 speech via edge-tts (auto-chunked & stitched on backend) with cache."""
     if request.method == "POST":
         data = request.get_json(silent=True) or request.form
         text = data.get("text")
@@ -86,18 +108,36 @@ def tts():
     if cache_key in TTS_CACHE:
         return send_file(io.BytesIO(TTS_CACHE[cache_key]), mimetype="audio/mpeg", download_name="tts.mp3")
 
-    print(f"[Edge TTS] 角色:{voice} | 長度:{len(text)}")
+    chunks = split_text_chunks(text, max_len=90)
+    print(f"[Edge TTS] 角色:{voice} | 長度:{len(text)} | 分段數:{len(chunks)}")
 
     try:
         mp3_fp = io.BytesIO()
 
-        async def generate():
-            communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    mp3_fp.write(chunk["data"])
+        async def synth_chunk(chunk_text):
+            last_err = None
+            for attempt in range(2):
+                buf = io.BytesIO()
+                try:
+                    communicate = edge_tts.Communicate(chunk_text, voice, rate=rate, pitch=pitch)
+                    async for item in communicate.stream():
+                        if item["type"] == "audio":
+                            buf.write(item["data"])
+                    if buf.tell() > 0:
+                        return buf.getvalue()
+                    last_err = RuntimeError("Empty audio chunk")
+                except Exception as exc:
+                    last_err = exc
+                    if attempt == 0:
+                        await asyncio.sleep(0.25)
+            raise last_err
 
-        asyncio.run(generate())
+        async def generate_all():
+            for chunk_text in chunks:
+                data_bytes = await synth_chunk(chunk_text)
+                mp3_fp.write(data_bytes)
+
+        asyncio.run(generate_all())
 
         if mp3_fp.tell() == 0:
             raise RuntimeError("No audio data received from edge-tts")
