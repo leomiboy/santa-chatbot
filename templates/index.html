@@ -644,10 +644,11 @@
 
                 <div class="row">
                     <span class="label">3.聲音</span>
-                    <select id="voiceSelect">
-                        <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
-                        <option value="zh-TW-YunXiNeural">雲希 (男聲 - 輕快)</option>
-                        <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
+                    <select id="voiceSelect" onchange="preloadYoyoPromise = null; preloadYoyoAudio();">
+                        <option value="Charon" selected>Charon (沉穩慈祥男聲 - 推薦🎅)</option>
+                        <option value="Fenrir">Fenrir (厚實開朗男聲)</option>
+                        <option value="Orus">Orus (溫暖親切男聲)</option>
+                        <option value="Aoede">Aoede (溫柔女聲)</option>
                     </select>
                     <button class="test-voice-btn" onclick="testVoice()">試聽</button>
                 </div>
@@ -902,7 +903,7 @@
                 const response = await fetch('/api/tts', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: chunk, voice: voice }),
+                    body: JSON.stringify({ text: chunk, voice: voice, apiKey: apiKey }),
                     signal: controller.signal
                 });
                 if (!response.ok) throw new Error("Backend TTS failed");
