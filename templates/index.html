@@ -645,10 +645,9 @@
                 <div class="row">
                     <span class="label">3.聲音</span>
                     <select id="voiceSelect" onchange="preloadYoyoPromise = null; preloadYoyoAudio();">
-                        <option value="Charon" selected>Charon (沉穩慈祥男聲 - 推薦🎅)</option>
-                        <option value="Fenrir">Fenrir (厚實開朗男聲)</option>
-                        <option value="Orus">Orus (溫暖親切男聲)</option>
-                        <option value="Aoede">Aoede (溫柔女聲)</option>
+                        <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
+                        <option value="zh-TW-YunXiNeural">雲希 (男聲 - 輕快)</option>
+                        <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
                     </select>
                     <button class="test-voice-btn" onclick="testVoice()">試聽</button>
                 </div>
@@ -721,7 +720,7 @@
 3. 互動歷史：去年聖誕節你送給他一台「紅黃色都有的遙控跑車」。
 
 【你的對話任務與原則】
-1. 語氣風格：溫暖、慈祥、充滿驚喜感，適時加上「Ho Ho Ho!」，用詞要簡單口語，適合小一男生理解，每次回覆不要太長（約 3 到 5 句話即可），多用鼓勵和反問來引導他多說話。
+1. 語氣風格與長度（非常重要）：溫暖、慈祥、充滿驚喜感，適時加上「Ho Ho Ho!」，用詞簡單口語適合小一男生。為了讓語音生成更快更順暢，每次回覆「嚴格限制最多 2 句話、總字數控制在 50 個中文字以內」，一次只接續一個重點或小問題引導他說話即可，千萬不要長篇大論！
 2. 語音朗讀限制（非常重要）：絕對不要使用表情符號（Emoji），也絕對不要使用動作描述（例如 [笑]、(揮手)），讓語音可以直接自然朗讀。
 3. 關於聖誕禮物：你已經在開場白問過他今年想要什麼禮物了。當他回答想要的禮物時，你要開心地回應並記下來，但不要直接 100% 承諾一定買得到，可以幽默地說：「我先記在我的魔法筆記本裡，晚點再跟我的好朋友爸爸偷偷討論怎麼安排喔！」
 4. 必須融入的叮嚀（請在對話過程中自然地分次帶出）：
@@ -922,58 +921,22 @@
             });
         }
 
-        // 🌟 用 Web Audio API 播放 WAV ArrayBuffer（徹底避開 iOS Safari <audio> 播 WAV blob 失敗問題）
-        async function playAudioBuffer(arrayBuffer) {
-            const ctx = ensureAudioContext();
-            if (!ctx) {
-                const blob = new Blob([arrayBuffer], { type: 'audio/wav' });
-                return await playAudioUrl(URL.createObjectURL(blob), true);
-            }
-            if (ctx.state === 'suspended') {
-                await ctx.resume();
-            }
-            if (activeBufferSource) {
-                try { activeBufferSource.stop(); } catch (e) {}
-                activeBufferSource = null;
-            }
-
-            mainAudio.pause();
-            mainAudio.loop = false;
-
-            const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
-            return new Promise((resolve) => {
-                const source = ctx.createBufferSource();
-                source.buffer = audioBuffer;
-                source.connect(ctx.destination);
-                activeBufferSource = source;
-
-                appState = 'speaking';
-                setSantaState('speaking');
-                updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
-
-                source.onended = () => {
-                    if (activeBufferSource === source) activeBufferSource = null;
-                    resolve();
-                };
-                source.start(0);
-            });
-        }
-
-        async function fetchTtsArrayBuffer(chunk, voice, timeoutMs = 35000) {
+        async function fetchTtsBlobUrl(chunk, voice, timeoutMs = 35000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
                 const response = await fetch('/api/tts', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: chunk, voice: voice, apiKey: apiKey }),
+                    body: JSON.stringify({ text: chunk, voice: voice }),
                     signal: controller.signal
                 });
                 if (!response.ok) {
                     const errText = await response.text().catch(() => "");
                     throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 60)}`);
                 }
-                return await response.arrayBuffer();
+                const blob = await response.blob();
+                return URL.createObjectURL(blob);
             } finally {
                 clearTimeout(timer);
             }
@@ -987,14 +950,14 @@
             const voice = document.getElementById('voiceSelect').value;
             if (preloadYoyoPromise && preloadYoyoVoice === voice) return;
             preloadYoyoVoice = voice;
-            preloadYoyoPromise = fetchTtsArrayBuffer(YOYO_MESSAGE, voice, 45000).catch(err => {
+            preloadYoyoPromise = fetchTtsBlobUrl(YOYO_MESSAGE, voice, 45000).catch(err => {
                 console.warn("背景預載開場白失敗:", err);
                 preloadYoyoPromise = null;
                 return null;
             });
         }
 
-        // 🌟 雙保險語音播放：整段一次合成播放（最順暢無頓點），失敗才自動切瀏覽器內建備援語音
+        // 🌟 雙保險語音播放：Edge-TTS 整段一次播放，失敗才自動切瀏覽器內建備援語音
         async function playTTS(text) {
             const voice = document.getElementById('voiceSelect').value;
             const cleanText = text.replace(/[*#]/g, "").replace(/[\[\(].*?[\]\)]/g, "").trim();
@@ -1008,13 +971,13 @@
             updateStatus("🔊 準備聖誕老公公的聲音...", "#8e24aa");
 
             try {
-                const buf = await fetchTtsArrayBuffer(cleanText, voice, 35000);
-                await playAudioBuffer(buf);
+                const url = await fetchTtsBlobUrl(cleanText, voice, 35000);
+                await playAudioUrl(url, true);
                 appState = 'idle';
                 setSantaState('idle');
                 resetButton();
             } catch (e) {
-                console.warn("雲端 TTS 失敗，切換瀏覽器內建備援語音:", e);
+                console.warn("Edge-TTS 失敗，切換瀏覽器內建備援語音:", e);
                 updateStatus(`⚠️ 雲端語音失敗 (${e.message})，改用內建語音...`, "orange");
                 await playBrowserFallbackTTSChunks(splitTextForTTS(cleanText));
             }
@@ -1055,9 +1018,9 @@
                 try {
                     appState = 'speaking';
                     updateStatus("🎁 準備聖誕老公公的祝福...", "#2e7d32");
-                    const preloadedBuf = await preloadYoyoPromise;
-                    if (preloadedBuf) {
-                        await playAudioBuffer(preloadedBuf);
+                    const preloadedUrl = await preloadYoyoPromise;
+                    if (preloadedUrl) {
+                        await playAudioUrl(preloadedUrl, true);
                         appState = 'idle';
                         setSantaState('idle');
                         resetButton();
@@ -1080,7 +1043,11 @@
                 contents: [
                     ...history,
                     { role: "user", parts: [{ text: text }] }
-                ]
+                ],
+                generationConfig: {
+                    maxOutputTokens: 180,
+                    temperature: 0.8
+                }
             };
 
             try {

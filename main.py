@@ -1,17 +1,14 @@
 import os
 import io
-import re
-import wave
-import base64
+import asyncio
 import requests
 from flask import Flask, request, send_file, render_template, jsonify
+import edge_tts
 
 app = Flask(__name__)
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 STATIC_GREETING_PATH = os.path.join(app.root_path, "static", "yoyo_2026.mp3")
-TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts").strip()
-TTS_FALLBACK_MODEL = "gemini-2.5-flash-preview-tts"
 TTS_CACHE = {}
 TTS_CACHE_MAX = 20
 
@@ -64,98 +61,56 @@ def chat():
         return jsonify({"error": str(e)}), 502
 
 
-def pcm_to_wav_bytes(pcm_bytes, sample_rate=24000):
-    """Wrap raw 16-bit mono PCM bytes from Gemini TTS into a standard WAV container."""
-    wav_fp = io.BytesIO()
-    with wave.open(wav_fp, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(sample_rate)
-        wf.writeframes(pcm_bytes)
-    return wav_fp.getvalue()
-
-
-@app.route("/api/tts", methods=["POST"])
+@app.route("/api/tts", methods=["GET", "POST"])
 def tts():
-    """Generate speech via Gemini Native TTS; returns WAV audio or 5xx so frontend can fallback."""
-    data = request.get_json(silent=True) or {}
-    text = (data.get("text") or "").strip()
-    voice = (data.get("voice") or "Charon").strip()
-    api_key = GEMINI_API_KEY or (data.get("apiKey") or "").strip()
+    """Generate MP3 speech via edge-tts with in-memory cache."""
+    if request.method == "POST":
+        data = request.get_json(silent=True) or request.form
+        text = data.get("text")
+        voice = data.get("voice", "zh-TW-YunJheNeural")
+        rate = data.get("rate", "-5%")
+        pitch = data.get("pitch", "-10Hz")
+    else:
+        text = request.args.get("text")
+        voice = request.args.get("voice", "zh-TW-YunJheNeural")
+        rate = request.args.get("rate", "-5%")
+        pitch = request.args.get("pitch", "-10Hz")
 
     if not text:
         return "請提供文字", 400
-    if not api_key:
-        return "缺少 Gemini API Key", 400
 
     if len(text) > 2000:
         text = text[:2000]
 
-    cache_key = (text, voice)
+    cache_key = (text, voice, rate, pitch)
     if cache_key in TTS_CACHE:
-        audio_bytes, mime = TTS_CACHE[cache_key]
-        return send_file(io.BytesIO(audio_bytes), mimetype=mime, download_name="tts.wav")
+        return send_file(io.BytesIO(TTS_CACHE[cache_key]), mimetype="audio/mpeg", download_name="tts.mp3")
 
-    def call_tts_model(model_name, include_style=True):
-        gen_cfg = {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {
-                    "prebuiltVoiceConfig": {
-                        "voiceName": voice
-                    }
-                }
-            },
-        }
-        if include_style:
-            gen_cfg["speechMetadata"] = {
-                "style": "Warm, cheerful, gentle Santa Claus grandfather tone in Taiwan Mandarin"
-            }
-        payload = {
-            "contents": [{"parts": [{"text": text}]}],
-            "generationConfig": gen_cfg,
-        }
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-        return requests.post(url, json=payload, timeout=40)
-
-    print(f"[Gemini TTS] 模型:{TTS_MODEL} | 聲音:{voice} | 長度:{len(text)}")
+    print(f"[Edge TTS] 角色:{voice} | 長度:{len(text)}")
 
     try:
-        res = call_tts_model(TTS_MODEL, include_style=True)
-        if res.status_code in (400, 404):
-            print(f"{TTS_MODEL} 回傳 {res.status_code}，改試 {TTS_FALLBACK_MODEL}")
-            res = call_tts_model(TTS_FALLBACK_MODEL, include_style=False)
+        mp3_fp = io.BytesIO()
 
-        if res.status_code != 200:
-            print(f"Gemini TTS API 錯誤 ({res.status_code}): {res.text[:300]}")
-            return res.text, res.status_code
+        async def generate():
+            communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    mp3_fp.write(chunk["data"])
 
-        body = res.json()
-        parts = body.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-        inline = next((p.get("inlineData") for p in parts if "inlineData" in p), None)
-        if not inline or not inline.get("data"):
-            raise RuntimeError("No inlineData audio in Gemini TTS response")
+        asyncio.run(generate())
 
-        raw_bytes = base64.b64decode(inline["data"])
-        mime_type = inline.get("mimeType", "audio/L16;rate=24000")
+        if mp3_fp.tell() == 0:
+            raise RuntimeError("No audio data received from edge-tts")
 
-        if "L16" in mime_type or "pcm" in mime_type.lower():
-            m = re.search(r"rate=(\d+)", mime_type)
-            rate = int(m.group(1)) if m else 24000
-            out_bytes = pcm_to_wav_bytes(raw_bytes, sample_rate=rate)
-            out_mime = "audio/wav"
-        else:
-            out_bytes = raw_bytes
-            out_mime = mime_type
-
+        audio_bytes = mp3_fp.getvalue()
         if len(TTS_CACHE) >= TTS_CACHE_MAX:
             TTS_CACHE.pop(next(iter(TTS_CACHE)))
-        TTS_CACHE[cache_key] = (out_bytes, out_mime)
+        TTS_CACHE[cache_key] = audio_bytes
 
-        return send_file(io.BytesIO(out_bytes), mimetype=out_mime, download_name="tts.wav")
+        return send_file(io.BytesIO(audio_bytes), mimetype="audio/mpeg", download_name="tts.mp3")
 
     except Exception as e:
-        print(f"Gemini TTS 錯誤: {e}")
+        print(f"Edge TTS 錯誤: {e}")
         return str(e), 500
 
 
