@@ -328,6 +328,12 @@
             font-size: 1.35rem;
         }
 
+        .header-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
         .settings-toggle-btn {
             background: #eceff1;
             border: none;
@@ -337,6 +343,103 @@
             color: #455a64;
             cursor: pointer;
             font-weight: bold;
+        }
+
+        /* 語音診斷彈窗（預設隱藏，孩子看不到） */
+        .debug-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.55);
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        .debug-modal.open {
+            display: flex;
+        }
+
+        .debug-card {
+            width: 100%;
+            max-width: 560px;
+            max-height: 82dvh;
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            box-sizing: border-box;
+        }
+
+        .debug-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 8px;
+        }
+
+        .debug-header h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #38bdf8;
+        }
+
+        .debug-summary {
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.6;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .debug-log-list {
+            flex: 1;
+            min-height: 180px;
+            max-height: 45dvh;
+            overflow-y: auto;
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .debug-log-item {
+            margin-bottom: 4px;
+            border-bottom: 1px dashed #1e293b;
+            padding-bottom: 3px;
+        }
+
+        .debug-log-err { color: #fca5a5; }
+        .debug-log-ok { color: #86efac; }
+        .debug-log-warn { color: #fde047; }
+
+        .debug-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .debug-btn {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
         }
 
         .special-msg-btn {
@@ -627,7 +730,10 @@
         <div class="right-panel">
             <div class="header-row">
                 <h1>🎄 聖誕老公公的秘密基地</h1>
-                <button class="settings-toggle-btn" onclick="toggleSetup()">⚙️ 設定</button>
+                <div class="header-actions">
+                    <button class="settings-toggle-btn" onclick="toggleDebugModal(true)">🩺 狀態</button>
+                    <button class="settings-toggle-btn" onclick="toggleSetup()">⚙️ 設定</button>
+                </div>
             </div>
 
             <div class="setup-area" id="setupArea">
@@ -685,6 +791,21 @@
             </div>
 
             <button id="talkBtn" class="talk-btn" disabled>🎤 點一下 開始說話</button>
+        </div>
+    </div>
+
+    <div class="debug-modal" id="debugModal" onclick="if(event.target===this) toggleDebugModal(false)">
+        <div class="debug-card">
+            <div class="debug-header">
+                <h3>🩺 語音與連線即時診斷</h3>
+                <button class="debug-btn" style="background:#ef4444;" onclick="toggleDebugModal(false)">✖ 關閉</button>
+            </div>
+            <div class="debug-summary" id="debugSummary">載入中...</div>
+            <div class="debug-log-list" id="debugLogList"></div>
+            <div class="debug-actions">
+                <button class="debug-btn" style="background:#475569;" onclick="clearDebugLogs()">🗑️ 清除</button>
+                <button class="debug-btn" style="background:#0284c7;" onclick="copyDebugLogs()">📋 複製紀錄</button>
+            </div>
         </div>
     </div>
 
@@ -749,6 +870,72 @@
             }
         }
 
+        const debugLogs = [];
+
+        function logVoiceDebug(msg, level = 'info') {
+            const now = new Date();
+            const ts = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+            const line = `[${ts}] ${msg}`;
+            debugLogs.push({ line, level });
+            if (debugLogs.length > 120) debugLogs.shift();
+
+            const listEl = document.getElementById('debugLogList');
+            if (listEl) {
+                const item = document.createElement('div');
+                item.className = 'debug-log-item' +
+                    (level === 'err' ? ' debug-log-err' : level === 'ok' ? ' debug-log-ok' : level === 'warn' ? ' debug-log-warn' : '');
+                item.innerText = line;
+                listEl.appendChild(item);
+                while (listEl.children.length > 120) {
+                    listEl.removeChild(listEl.firstChild);
+                }
+                listEl.scrollTop = listEl.scrollHeight;
+            }
+            updateDebugSummary();
+        }
+
+        function updateDebugSummary() {
+            const sumEl = document.getElementById('debugSummary');
+            if (!sumEl) return;
+            const voice = document.getElementById('voiceSelect') ? document.getElementById('voiceSelect').value : '-';
+            const model = document.getElementById('modelSelect') ? (document.getElementById('modelSelect').value || '-') : '-';
+            const srSupport = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            const synthVoices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices().length : 0;
+            sumEl.innerText =
+                `狀態: ${appState} | 後端Key: ${hasServerKey} | 靜態MP3: ${hasStaticGreeting}\n` +
+                `模型: ${model} | 聲音: ${voice}\n` +
+                `麥克風API: ${srSupport ? '支援' : '不支援'} | 內建語音數: ${synthVoices}`;
+        }
+
+        function toggleDebugModal(show) {
+            const modal = document.getElementById('debugModal');
+            if (!modal) return;
+            if (show) {
+                updateDebugSummary();
+                modal.classList.add('open');
+            } else {
+                modal.classList.remove('open');
+            }
+        }
+
+        function clearDebugLogs() {
+            debugLogs.length = 0;
+            const listEl = document.getElementById('debugLogList');
+            if (listEl) listEl.innerHTML = '';
+            logVoiceDebug('已清除診斷紀錄');
+        }
+
+        async function copyDebugLogs() {
+            const summary = document.getElementById('debugSummary')?.innerText || '';
+            const text = summary + '\n---\n' + debugLogs.map(l => l.line).join('\n');
+            try {
+                await navigator.clipboard.writeText(text);
+                alert('已複製診斷紀錄！可以直接貼給我查看。');
+            } catch (e) {
+                prompt('請手動複製以下紀錄：', text);
+            }
+        }
+
         function toggleSetup() {
             const area = document.getElementById('setupArea');
             area.style.display = area.style.display === 'none' ? 'block' : 'none';
@@ -787,7 +974,9 @@
             }
             mainAudio.src = SILENT_MP3;
             mainAudio.loop = true;
-            mainAudio.play().catch(e => console.log("Wake up skipped:", e));
+            mainAudio.play()
+                .then(() => logVoiceDebug('wakeUpAudio: 靜音保活啟動成功', 'ok'))
+                .catch(e => logVoiceDebug(`wakeUpAudio: 靜音播放被阻擋 (${e.name}: ${e.message})`, 'warn'));
         }
 
         function cleanupBlobUrl() {
@@ -857,9 +1046,16 @@
                     appState = 'speaking';
                     setSantaState('speaking');
                     updateStatus("🗣️ 聖誕老公公說話中 (內建備援語音)...", "#ec407a");
+                    logVoiceDebug(`內建備援語音開始播放 (voice=${utter.voice ? utter.voice.name : '系統預設'}): ${text.slice(0, 20)}...`, 'warn');
                 };
-                utter.onend = done;
-                utter.onerror = done;
+                utter.onend = () => {
+                    logVoiceDebug('內建備援語音單句播放結束');
+                    done();
+                };
+                utter.onerror = (ev) => {
+                    logVoiceDebug(`內建備援語音錯誤: ${ev.error || 'unknown'}`, 'err');
+                    done();
+                };
 
                 window._activeUtterances.push(utter);
                 window.speechSynthesis.speak(utter);
@@ -902,20 +1098,25 @@
                     appState = 'speaking';
                     setSantaState('speaking');
                     updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
+                    logVoiceDebug('mainAudio.onplay: 開始播放音訊', 'ok');
                 };
 
                 mainAudio.onended = () => {
                     cleanupBlobUrl();
+                    logVoiceDebug('mainAudio.onended: 播放完成', 'ok');
                     resolve();
                 };
 
                 mainAudio.onerror = (err) => {
                     cleanupBlobUrl();
-                    reject(err || new Error("Audio playback error"));
+                    const code = mainAudio.error ? mainAudio.error.code : 'unknown';
+                    logVoiceDebug(`mainAudio.onerror: code=${code}`, 'err');
+                    reject(err || new Error(`Audio error code=${code}`));
                 };
 
                 mainAudio.play().catch(err => {
                     cleanupBlobUrl();
+                    logVoiceDebug(`mainAudio.play() 被拒絕: ${err.name} - ${err.message}`, 'err');
                     reject(err);
                 });
             });
@@ -924,6 +1125,8 @@
         async function fetchTtsBlobUrl(chunk, voice, timeoutMs = 35000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
+            const t0 = performance.now();
+            logVoiceDebug(`呼叫 /api/tts (voice=${voice}, 字數=${chunk.length})...`);
             try {
                 const response = await fetch('/api/tts', {
                     method: 'POST',
@@ -931,12 +1134,20 @@
                     body: JSON.stringify({ text: chunk, voice: voice }),
                     signal: controller.signal
                 });
+                const ms = Math.round(performance.now() - t0);
                 if (!response.ok) {
                     const errText = await response.text().catch(() => "");
+                    logVoiceDebug(`/api/tts 失敗 HTTP ${response.status} (${ms}ms): ${errText.slice(0, 120)}`, 'err');
                     throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 60)}`);
                 }
                 const blob = await response.blob();
+                logVoiceDebug(`/api/tts 成功 (${ms}ms, 大小=${blob.size} bytes, type=${blob.type})`, 'ok');
                 return URL.createObjectURL(blob);
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    logVoiceDebug(`/api/tts 逾時 (${timeoutMs}ms)`, 'err');
+                }
+                throw err;
             } finally {
                 clearTimeout(timer);
             }
@@ -978,6 +1189,7 @@
                 resetButton();
             } catch (e) {
                 console.warn("Edge-TTS 失敗，切換瀏覽器內建備援語音:", e);
+                logVoiceDebug(`切換備援語音原因: ${e.message}`, 'warn');
                 updateStatus(`⚠️ 雲端語音失敗 (${e.message})，改用內建語音...`, "orange");
                 await playBrowserFallbackTTSChunks(splitTextForTTS(cleanText));
             }
@@ -1322,6 +1534,7 @@
                     const cfg = await res.json();
                     hasServerKey = !!cfg.hasServerKey;
                     hasStaticGreeting = !!cfg.hasStaticGreeting;
+                    logVoiceDebug(`/api/config 成功: serverKey=${hasServerKey}, staticMP3=${hasStaticGreeting}`, 'ok');
 
                     if (hasServerKey) {
                         document.getElementById('keyRow').style.display = 'none';
