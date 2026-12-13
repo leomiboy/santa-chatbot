@@ -1189,7 +1189,12 @@
         // 🌟 雙保險語音播放：Edge-TTS 整段一次播放，失敗才自動切瀏覽器內建備援語音
         async function playTTS(text) {
             const voice = document.getElementById('voiceSelect').value;
-            const cleanText = text.replace(/[*#]/g, "").replace(/[\[\(].*?[\]\)]/g, "").trim();
+            const cleanText = text
+                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                .replace(/[\u200B-\u200F\u202A-\u202E\uFE00-\uFE0F\uFEFF]/g, '')
+                .replace(/[\[\(].*?[\]\)]/g, '')
+                .replace(/[*#`<>~|]/g, '')
+                .trim();
             if (!cleanText) {
                 appState = 'idle';
                 resetButton();

@@ -62,6 +62,15 @@ def chat():
         return jsonify({"error": str(e)}), 502
 
 
+def sanitize_tts_text(text):
+    """Remove control chars, variation selectors, ZWJ, and XML-unsafe chars that make edge-tts drop (1006)."""
+    # Keep standard printable chars, newlines, CJK, ASCII, and common punctuation
+    text = re.sub(r"[\u200b-\u200f\u202a-\u202e\ufe00-\ufe0f\ufeff]", "", text)
+    text = re.sub(r"[<>`*_~|]", "", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    return text.strip()
+
+
 def split_text_chunks(text, max_len=90):
     """Split long text into short chunks so edge-tts doesn't drop the WebSocket (1006)."""
     paragraphs = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
@@ -101,6 +110,10 @@ def tts():
     if not text:
         return "請提供文字", 400
 
+    text = sanitize_tts_text(text)
+    if not text:
+        return "無有效可朗讀文字", 400
+
     if len(text) > 2000:
         text = text[:2000]
 
@@ -120,7 +133,11 @@ def tts():
                 buf = io.BytesIO()
                 try:
                     async def _stream():
-                        communicate = edge_tts.Communicate(chunk_text, voice, rate=rate, pitch=pitch)
+                        # 第一次使用指定語速音調；若失敗重試則改用預設參數避免 SSML 相容性問題
+                        if attempt == 0:
+                            communicate = edge_tts.Communicate(chunk_text, voice, rate=rate, pitch=pitch)
+                        else:
+                            communicate = edge_tts.Communicate(chunk_text, voice)
                         async for item in communicate.stream():
                             if item["type"] == "audio":
                                 buf.write(item["data"])
@@ -131,6 +148,7 @@ def tts():
                     last_err = RuntimeError("Empty audio chunk")
                 except Exception as exc:
                     last_err = exc
+                    print(f"[Edge TTS] 分段失敗 (attempt={attempt}, text={chunk_text[:30]!r}): {exc!r}")
                     if attempt == 0:
                         await asyncio.sleep(0.3)
             raise last_err
