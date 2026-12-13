@@ -1,4 +1,5 @@
 flask
-edge-tts>=7.0.0
 gunicorn
 requests
+gTTS
+

@@ -759,9 +759,11 @@
                 <div class="row">
                     <span class="label">3.聲音</span>
                     <select id="voiceSelect" onchange="preloadYoyoPromise = null; preloadYoyoAudio();">
-                        <option value="zh-TW-YunJheNeural" selected>雲哲 (男聲 - 推薦🎅)</option>
-                        <option value="zh-TW-YunXiNeural">雲希 (男聲 - 輕快)</option>
-                        <option value="zh-TW-HsiaoChenNeural">曉臻 (女聲)</option>
+                        <option value="Charon" selected>Charon (Google 原生男聲 - 沉穩慈祥 🎅)</option>
+                        <option value="Fenrir">Fenrir (Google 原生男聲 - 厚實開朗)</option>
+                        <option value="Orus">Orus (Google 原生男聲 - 溫暖親切)</option>
+                        <option value="Aoede">Aoede (Google 原生女聲 - 溫柔)</option>
+                        <option value="gtts">Google 翻譯女聲 (超穩定免額度)</option>
                     </select>
                     <button class="test-voice-btn" onclick="testVoice()">試聽</button>
                 </div>
@@ -1140,7 +1142,49 @@
             });
         }
 
-        async function fetchTtsBlobUrl(chunk, voice, timeoutMs = 35000) {
+        // 🌟 用 Web Audio API 播放 WAV / MP3 ArrayBuffer（徹底避開 iOS Safari <audio> 播 WAV blob 失敗問題）
+        async function playAudioBuffer(arrayBuffer, contentType = 'audio/wav') {
+            const ctx = ensureAudioContext();
+            if (!ctx) {
+                const blob = new Blob([arrayBuffer], { type: contentType });
+                return await playAudioUrl(URL.createObjectURL(blob), true);
+            }
+            if (ctx.state === 'suspended') {
+                await ctx.resume();
+            }
+            if (activeBufferSource) {
+                try { activeBufferSource.stop(); } catch (e) { }
+                activeBufferSource = null;
+            }
+
+            mainAudio.onplay = null;
+            mainAudio.onended = null;
+            mainAudio.onerror = null;
+            mainAudio.pause();
+            mainAudio.loop = false;
+
+            const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+            logVoiceDebug(`WebAudio 解碼成功 (時長=${audioBuffer.duration.toFixed(2)}s)`, 'ok');
+            return new Promise((resolve) => {
+                const source = ctx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(ctx.destination);
+                activeBufferSource = source;
+
+                appState = 'speaking';
+                setSantaState('speaking');
+                updateStatus("🗣️ 聖誕老公公說話中...", "#ec407a");
+
+                source.onended = () => {
+                    if (activeBufferSource === source) activeBufferSource = null;
+                    logVoiceDebug('WebAudio 播放完成', 'ok');
+                    resolve();
+                };
+                source.start(0);
+            });
+        }
+
+        async function fetchTtsArrayBuffer(chunk, voice, timeoutMs = 45000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             const t0 = performance.now();
@@ -1149,18 +1193,19 @@
                 const response = await fetch('/api/tts', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: chunk, voice: voice }),
+                    body: JSON.stringify({ text: chunk, voice: voice, apiKey: apiKey }),
                     signal: controller.signal
                 });
                 const ms = Math.round(performance.now() - t0);
                 if (!response.ok) {
                     const errText = await response.text().catch(() => "");
-                    logVoiceDebug(`/api/tts 失敗 HTTP ${response.status} (${ms}ms): ${errText.slice(0, 120)}`, 'err');
+                    logVoiceDebug(`/api/tts 失敗 HTTP ${response.status} (${ms}ms): ${errText.slice(0, 180)}`, 'err');
                     throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 140)}`);
                 }
-                const blob = await response.blob();
-                logVoiceDebug(`/api/tts 成功 (${ms}ms, 大小=${blob.size} bytes, type=${blob.type})`, 'ok');
-                return URL.createObjectURL(blob);
+                const ctype = response.headers.get('content-type') || 'audio/wav';
+                const buf = await response.arrayBuffer();
+                logVoiceDebug(`/api/tts 成功 (${ms}ms, 大小=${buf.byteLength} bytes, type=${ctype})`, 'ok');
+                return { buf, ctype };
             } catch (err) {
                 if (err.name === 'AbortError') {
                     logVoiceDebug(`/api/tts 逾時 (${timeoutMs}ms)`, 'err');
@@ -1179,14 +1224,14 @@
             const voice = document.getElementById('voiceSelect').value;
             if (preloadYoyoPromise && preloadYoyoVoice === voice) return;
             preloadYoyoVoice = voice;
-            preloadYoyoPromise = fetchTtsBlobUrl(YOYO_MESSAGE, voice, 45000).catch(err => {
+            preloadYoyoPromise = fetchTtsArrayBuffer(YOYO_MESSAGE, voice, 45000).catch(err => {
                 console.warn("背景預載開場白失敗:", err);
                 preloadYoyoPromise = null;
                 return null;
             });
         }
 
-        // 🌟 雙保險語音播放：Edge-TTS 整段一次播放，失敗才自動切瀏覽器內建備援語音
+        // 🌟 雙保險語音播放：Google 原生 TTS 整段一次播放，失敗才自動切瀏覽器內建備援語音
         async function playTTS(text) {
             const voice = document.getElementById('voiceSelect').value;
             const cleanText = text
@@ -1205,13 +1250,13 @@
             updateStatus("🔊 準備聖誕老公公的聲音...", "#8e24aa");
 
             try {
-                const url = await fetchTtsBlobUrl(cleanText, voice, 35000);
-                await playAudioUrl(url, true);
+                const { buf, ctype } = await fetchTtsArrayBuffer(cleanText, voice, 45000);
+                await playAudioBuffer(buf, ctype);
                 appState = 'idle';
                 setSantaState('idle');
                 resetButton();
             } catch (e) {
-                console.warn("Edge-TTS 失敗，切換瀏覽器內建備援語音:", e);
+                console.warn("Google TTS 失敗，切換瀏覽器內建備援語音:", e);
                 logVoiceDebug(`切換備援語音原因: ${e.message}`, 'warn');
                 updateStatus(`⚠️ 雲端語音失敗 (${e.message})，改用內建語音...`, "orange");
                 await playBrowserFallbackTTSChunks(splitTextForTTS(cleanText));
@@ -1253,9 +1298,9 @@
                 try {
                     appState = 'speaking';
                     updateStatus("🎁 準備聖誕老公公的祝福...", "#2e7d32");
-                    const preloadedUrl = await preloadYoyoPromise;
-                    if (preloadedUrl) {
-                        await playAudioUrl(preloadedUrl, true);
+                    const preloaded = await preloadYoyoPromise;
+                    if (preloaded && preloaded.buf) {
+                        await playAudioBuffer(preloaded.buf, preloaded.ctype);
                         appState = 'idle';
                         setSantaState('idle');
                         resetButton();
