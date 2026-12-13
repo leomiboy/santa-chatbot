@@ -71,15 +71,15 @@ def sanitize_tts_text(text):
     return text.strip()
 
 
-def split_text_chunks(text, max_len=90):
-    """Split long text into short chunks so edge-tts doesn't drop the WebSocket (1006)."""
+def split_text_chunks(text, max_len=45):
+    """Split text into short <=45-char phrases so edge-tts responds in <300ms like testVoice."""
     paragraphs = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
     chunks = []
     for p in paragraphs:
         if len(p) <= max_len:
             chunks.append(p)
             continue
-        parts = [s.strip() for s in re.split(r"(?<=[。！？!?])", p) if s.strip()]
+        parts = [s.strip() for s in re.split(r"(?<=[。！？!?，,、；;])", p) if s.strip()]
         buf = ""
         for part in parts:
             if len(buf) + len(part) > max_len and buf:
@@ -121,9 +121,10 @@ def tts():
     if cache_key in TTS_CACHE:
         return send_file(io.BytesIO(TTS_CACHE[cache_key]), mimetype="audio/mpeg", download_name="tts.mp3")
 
-    chunks = split_text_chunks(text, max_len=90)
+    chunks = split_text_chunks(text, max_len=45)
     print(f"[Edge TTS] 角色:{voice} | 長度:{len(text)} | 分段數:{len(chunks)}")
 
+    current_chunk = ""
     try:
         mp3_fp = io.BytesIO()
 
@@ -142,19 +143,21 @@ def tts():
                             if item["type"] == "audio":
                                 buf.write(item["data"])
 
-                    await asyncio.wait_for(_stream(), timeout=7.0)
+                    await asyncio.wait_for(_stream(), timeout=6.0)
                     if buf.tell() > 0:
                         return buf.getvalue()
                     last_err = RuntimeError("Empty audio chunk")
                 except Exception as exc:
                     last_err = exc
-                    print(f"[Edge TTS] 分段失敗 (attempt={attempt}, text={chunk_text[:30]!r}): {exc!r}")
+                    print(f"[Edge TTS] 分段失敗 (attempt={attempt}, text={chunk_text!r}): {type(exc).__name__}: {exc!r}")
                     if attempt == 0:
-                        await asyncio.sleep(0.3)
+                        await asyncio.sleep(0.25)
             raise last_err
 
         async def generate_all():
+            nonlocal current_chunk
             for chunk_text in chunks:
+                current_chunk = chunk_text
                 data_bytes = await synth_chunk(chunk_text)
                 mp3_fp.write(data_bytes)
 
@@ -171,8 +174,9 @@ def tts():
         return send_file(io.BytesIO(audio_bytes), mimetype="audio/mpeg", download_name="tts.mp3")
 
     except Exception as e:
-        print(f"Edge TTS 錯誤: {e}")
-        return str(e), 500
+        err_detail = f"{type(e).__name__}: {e!r} | chunk={current_chunk!r}"
+        print(f"Edge TTS 錯誤: {err_detail}")
+        return err_detail, 500
 
 
 @app.route("/")

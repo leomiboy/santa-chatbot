@@ -1156,7 +1156,7 @@
                 if (!response.ok) {
                     const errText = await response.text().catch(() => "");
                     logVoiceDebug(`/api/tts 失敗 HTTP ${response.status} (${ms}ms): ${errText.slice(0, 120)}`, 'err');
-                    throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 60)}`);
+                    throw new Error(`TTS HTTP ${response.status} ${errText.slice(0, 140)}`);
                 }
                 const blob = await response.blob();
                 logVoiceDebug(`/api/tts 成功 (${ms}ms, 大小=${blob.size} bytes, type=${blob.type})`, 'ok');
